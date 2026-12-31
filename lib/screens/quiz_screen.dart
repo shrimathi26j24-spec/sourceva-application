@@ -1,13 +1,22 @@
 import 'package:flutter/material.dart';
 
 import 'package:sourceva/data/navigation_data.dart';
+import 'package:sourceva/data/quiz_bank_data.dart';
 import 'package:sourceva/utils/app_colors.dart';
 import 'package:sourceva/widgets/responsive_layout.dart';
 
 /// Interactive 4-option MCQ quiz with question numbers, progress bar,
-/// explicit answer submission, feedback banner, and next-question flow.
+/// explicit answer submission, feedback banner, category filtering,
+/// and question/option randomization across the 32-question bank.
 class QuizScreen extends StatefulWidget {
-  const QuizScreen({super.key});
+  const QuizScreen({
+    super.key,
+    this.randomize = true,
+    this.initialCategory = QuizBankData.allCategories,
+  });
+
+  final bool randomize;
+  final String initialCategory;
 
   @override
   State<QuizScreen> createState() => _QuizScreenState();
@@ -16,8 +25,11 @@ class QuizScreen extends StatefulWidget {
 class _QuizScreenState extends State<QuizScreen> {
   static const List<String> _optionLabels = ['A', 'B', 'C', 'D'];
 
-  final List<QuizQuestionItem> _questions = NavigationData.starterQuiz;
   final Map<int, bool> _results = {};
+
+  late List<QuizQuestionItem> _questions;
+  late bool _randomize;
+  late String _selectedCategory;
 
   int _currentIndex = 0;
   int? _selectedOption;
@@ -26,6 +38,17 @@ class _QuizScreenState extends State<QuizScreen> {
   bool _isFinished = false;
 
   QuizQuestionItem get _currentQuestion => _questions[_currentIndex];
+
+  @override
+  void initState() {
+    super.initState();
+    _randomize = widget.randomize;
+    _selectedCategory = widget.initialCategory;
+    _questions = QuizBankData.buildQuiz(
+      category: _selectedCategory,
+      randomize: _randomize,
+    );
+  }
 
   void _selectOption(int index) {
     if (_isSubmitted) {
@@ -66,8 +89,16 @@ class _QuizScreenState extends State<QuizScreen> {
     }
   }
 
-  void _restartQuiz() {
+  void _restartQuiz({bool? randomize, String? category}) {
+    final nextRandomize = randomize ?? _randomize;
+    final nextCategory = category ?? _selectedCategory;
     setState(() {
+      _randomize = nextRandomize;
+      _selectedCategory = nextCategory;
+      _questions = QuizBankData.buildQuiz(
+        category: _selectedCategory,
+        randomize: _randomize,
+      );
       _results.clear();
       _currentIndex = 0;
       _selectedOption = null;
@@ -77,11 +108,115 @@ class _QuizScreenState extends State<QuizScreen> {
     });
   }
 
+  void _openQuizOptions() {
+    String tempCategory = _selectedCategory;
+    bool tempRandomize = _randomize;
+
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (sheetContext) {
+        return StatefulBuilder(
+          builder: (context, setSheetState) {
+            final textTheme = Theme.of(context).textTheme;
+            final colorScheme = Theme.of(context).colorScheme;
+            final allOptions = [
+              QuizBankData.allCategories,
+              ...QuizBankData.categoryNames,
+            ];
+
+            return SafeArea(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Text(
+                      'Quiz Options',
+                      style: textTheme.titleLarge?.copyWith(
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    SwitchListTile(
+                      contentPadding: EdgeInsets.zero,
+                      value: tempRandomize,
+                      activeThumbColor: colorScheme.primary,
+                      onChanged: (value) {
+                        setSheetState(() {
+                          tempRandomize = value;
+                        });
+                      },
+                      title: const Text('Randomize questions & options'),
+                      subtitle: const Text(
+                        'Shuffles question order and A–D choices each round.',
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      'Filter by Category',
+                      style: textTheme.titleSmall?.copyWith(
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: [
+                        for (final cat in allOptions)
+                          ChoiceChip(
+                            label: Text(cat),
+                            selected: tempCategory == cat,
+                            onSelected: (_) {
+                              setSheetState(() {
+                                tempCategory = cat;
+                              });
+                            },
+                          ),
+                      ],
+                    ),
+                    const SizedBox(height: 18),
+                    FilledButton.icon(
+                      onPressed: () {
+                        Navigator.of(sheetContext).pop();
+                        _restartQuiz(
+                          randomize: tempRandomize,
+                          category: tempCategory,
+                        );
+                      },
+                      icon: const Icon(Icons.play_arrow_rounded),
+                      label: const Text('Start Quiz'),
+                    ),
+                  ],
+                ),
+              ),
+            );
+          },
+        );
+      },
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Quiz'),
+        actions: [
+          IconButton(
+            onPressed: () => _restartQuiz(randomize: true),
+            tooltip: 'Shuffle quiz',
+            icon: const Icon(Icons.shuffle_rounded),
+          ),
+          IconButton(
+            onPressed: _openQuizOptions,
+            tooltip: 'Quiz options',
+            icon: const Icon(Icons.tune_rounded),
+          ),
+        ],
       ),
       body: SafeArea(
         child: SingleChildScrollView(
@@ -390,7 +525,7 @@ class _QuizScreenState extends State<QuizScreen> {
               width: double.infinity,
               height: 52,
               child: FilledButton.icon(
-                onPressed: _restartQuiz,
+                onPressed: () => _restartQuiz(),
                 icon: const Icon(Icons.replay_rounded),
                 label: const Text('Retake Quiz'),
               ),

@@ -1,7 +1,10 @@
+import 'dart:math';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:sourceva/data/dashboard_data.dart';
+import 'package:sourceva/data/quiz_bank_data.dart';
 import 'package:sourceva/main.dart';
 import 'package:sourceva/screens/gov_info_guide_screen.dart';
 import 'package:sourceva/screens/home_screen.dart';
@@ -108,7 +111,7 @@ void main() {
 
     await tester.tap(find.text('Quiz'));
     await tester.pumpAndSettle();
-    expect(find.text('Question 1 of 8'), findsOneWidget);
+    expect(find.text('Question 1 of 32'), findsOneWidget);
 
     await tester.tap(find.text('References'));
     await tester.pumpAndSettle();
@@ -142,7 +145,7 @@ void main() {
     await tester.tap(find.text('Quick Quiz'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Question 1 of 8'), findsOneWidget);
+    expect(find.text('Question 1 of 32'), findsOneWidget);
   });
 
   test('configures 8 learning categories with matching topics', () {
@@ -332,17 +335,54 @@ void main() {
     expect(find.text('Manual review in progress'), findsOneWidget);
   });
 
+  test('quiz bank has 32 four-option questions across all 8 categories', () {
+    expect(QuizBankData.questions.length, greaterThanOrEqualTo(30));
+    expect(QuizBankData.questions.length, 32);
+
+    for (final category in QuizBankData.categoryNames) {
+      final count = QuizBankData.questions
+          .where((q) => q.category == category)
+          .length;
+      expect(count, 4, reason: 'Expected 4 questions for $category');
+    }
+
+    for (final q in QuizBankData.questions) {
+      expect(q.options.length, 4);
+      expect(q.correctIndex, inInclusiveRange(0, 3));
+      expect(q.explanation.trim(), isNotEmpty);
+    }
+
+    final firstRun = QuizBankData.buildQuiz(randomize: true, random: Random(7));
+    final secondRun = QuizBankData.buildQuiz(randomize: true, random: Random(99));
+    expect(firstRun.length, 32);
+    expect(
+      firstRun.map((q) => q.question).toList(),
+      isNot(equals(secondRun.map((q) => q.question).toList())),
+    );
+
+    // Ensure shuffled options still map to the exact original correct answer text.
+    final original = QuizBankData.questions.first;
+    final originalAnswer = original.options[original.correctIndex];
+    final shuffledMatch = firstRun.firstWhere(
+      (q) => q.question == original.question,
+    );
+    expect(
+      shuffledMatch.options[shuffledMatch.correctIndex],
+      originalAnswer,
+    );
+  });
+
   testWidgets('MCQ quiz supports four options, submit, feedback, and next', (
     WidgetTester tester,
   ) async {
     await tester.pumpWidget(
       MaterialApp(
         theme: AppTheme.lightTheme,
-        home: const QuizScreen(),
+        home: const QuizScreen(randomize: false),
       ),
     );
 
-    expect(find.text('Question 1 of 8'), findsOneWidget);
+    expect(find.text('Question 1 of 32'), findsOneWidget);
     expect(find.text('A'), findsOneWidget);
     expect(find.text('B'), findsOneWidget);
     expect(find.text('C'), findsOneWidget);
@@ -359,6 +399,6 @@ void main() {
 
     await tester.tap(find.text('Next Question'));
     await tester.pump();
-    expect(find.text('Question 2 of 8'), findsOneWidget);
+    expect(find.text('Question 2 of 32'), findsOneWidget);
   });
 }
