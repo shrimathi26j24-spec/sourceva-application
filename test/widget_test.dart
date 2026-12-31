@@ -13,6 +13,7 @@ import 'package:sourceva/screens/main_shell_screen.dart';
 import 'package:sourceva/screens/onboarding_screen.dart';
 import 'package:sourceva/screens/public_info_guide_screen.dart';
 import 'package:sourceva/screens/quiz_screen.dart';
+import 'package:sourceva/screens/reference_materials_screen.dart';
 import 'package:sourceva/screens/source_verification_guide_screen.dart';
 import 'package:sourceva/screens/topic_detail_screen.dart';
 import 'package:sourceva/screens/verification_checklist_screen.dart';
@@ -523,5 +524,28 @@ void main() {
     expect(find.text('88%'), findsOneWidget);
     expect(find.text('100%'), findsOneWidget);
     expect(find.text('Source Verification'), findsOneWidget);
+  });
+
+  testWidgets('ReferenceMaterialsScreen displays glossary, FAQs, and official links', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.lightTheme,
+        home: const ReferenceMaterialsScreen(),
+      ),
+    );
+
+    expect(find.text('Reference Materials'), findsOneWidget);
+    expect(find.text('Key Definitions'), findsOneWidget);
+    expect(find.text('Government Terminology'), findsOneWidget);
+    expect(find.text('Verification Guidelines'), findsOneWidget);
+    expect(find.text('Frequently Asked Questions'), findsOneWidget);
+    expect(find.text('Official Government Links'), findsOneWidget);
+
+    await tester.enterText(find.byType(TextField), 'DigiLocker');
+    await tester.pump();
+    expect(find.text('DigiLocker'), findsOneWidget);
+    expect(find.text('https://www.digilocker.gov.in'), findsOneWidget);
   });
 }
