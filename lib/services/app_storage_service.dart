@@ -276,6 +276,21 @@ class AppStorageService {
     }
   }
 
+  /// Removes all saved topic and reference bookmarks while preserving
+  /// completed topic progress.
+  Future<bool> clearBookmarks() async {
+    _memoryBookmarkedTopicIds.clear();
+    _memoryBookmarkedRefIds.clear();
+
+    try {
+      final db = await _database.database;
+      await db.delete(AppDatabase.bookmarksTable);
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
   /// Clears completed topics and bookmarks while preserving the seeded marker
   /// so cleared items do not reappear on the next app restart.
   Future<bool> resetLearningAndBookmarks() async {

@@ -83,6 +83,17 @@ class _MainShellScreenState extends State<MainShellScreen> {
     await _profileService.saveUsername(nextUsername);
   }
 
+  Future<void> _clearAllBookmarks() async {
+    await _storageService.clearBookmarks();
+    if (!mounted) {
+      return;
+    }
+    setState(() {
+      _bookmarkedTopicIds.clear();
+      _bookmarkedRefIds.clear();
+    });
+  }
+
   Future<void> _resetAllProgress() async {
     final emptyStats = await _quizProgressService.clearHistory();
     await _checklistService.resetAll();
@@ -168,8 +179,11 @@ class _MainShellScreenState extends State<MainShellScreen> {
           HomeScreen(
             completedTopicIds: _completedTopicIds,
             bookmarkedTopicIds: _bookmarkedTopicIds,
+            bookmarkedRefIds: _bookmarkedRefIds,
             onToggleTopicCompleted: _toggleTopicCompleted,
             onToggleTopicBookmark: _toggleTopicBookmark,
+            onToggleRefBookmark: _toggleBookmark,
+            onClearAllBookmarks: _clearAllBookmarks,
             onNavigateToTab: _selectTab,
           ),
           LearnScreen(
@@ -186,6 +200,11 @@ class _MainShellScreenState extends State<MainShellScreen> {
           ReferencesScreen(
             bookmarkedIds: _bookmarkedRefIds,
             onToggleBookmark: _toggleBookmark,
+            completedTopicIds: _completedTopicIds,
+            bookmarkedTopicIds: _bookmarkedTopicIds,
+            onToggleTopicCompleted: _toggleTopicCompleted,
+            onToggleTopicBookmark: _toggleTopicBookmark,
+            onClearAllBookmarks: _clearAllBookmarks,
           ),
           ProfileScreen(
             username: _username,
@@ -199,6 +218,7 @@ class _MainShellScreenState extends State<MainShellScreen> {
             onToggleTopicCompleted: _toggleTopicCompleted,
             onToggleTopicBookmark: _toggleTopicBookmark,
             onToggleRefBookmark: _toggleBookmark,
+            onClearAllBookmarks: _clearAllBookmarks,
             onResetProgress: _resetAllProgress,
           ),
         ],

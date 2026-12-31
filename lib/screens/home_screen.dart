@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:sourceva/data/dashboard_data.dart';
 import 'package:sourceva/data/navigation_data.dart';
 import 'package:sourceva/models/dashboard_models.dart';
+import 'package:sourceva/screens/bookmarks_screen.dart';
 import 'package:sourceva/screens/search_screen.dart';
 import 'package:sourceva/screens/topic_detail_screen.dart';
 import 'package:sourceva/utils/app_colors.dart';
@@ -19,15 +20,21 @@ class HomeScreen extends StatefulWidget {
     super.key,
     this.completedTopicIds,
     this.bookmarkedTopicIds,
+    this.bookmarkedRefIds,
     this.onToggleTopicCompleted,
     this.onToggleTopicBookmark,
+    this.onToggleRefBookmark,
+    this.onClearAllBookmarks,
     this.onNavigateToTab,
   });
 
   final Set<String>? completedTopicIds;
   final Set<String>? bookmarkedTopicIds;
+  final Set<String>? bookmarkedRefIds;
   final ValueChanged<String>? onToggleTopicCompleted;
   final ValueChanged<String>? onToggleTopicBookmark;
+  final ValueChanged<String>? onToggleRefBookmark;
+  final Future<void> Function()? onClearAllBookmarks;
   final ValueChanged<int>? onNavigateToTab;
 
   @override
@@ -206,6 +213,25 @@ class _HomeScreenState extends State<HomeScreen> {
           ],
         ),
         actions: [
+          IconButton(
+            onPressed: () {
+              Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => BookmarksScreen(
+                    completedTopicIds: _completedTopicIds,
+                    bookmarkedTopicIds: _bookmarkedTopicIds,
+                    bookmarkedRefIds: widget.bookmarkedRefIds ?? const {},
+                    onToggleTopicCompleted: _toggleTopicCompleted,
+                    onToggleTopicBookmark: _toggleTopicBookmark,
+                    onToggleRefBookmark: widget.onToggleRefBookmark,
+                    onClearAllBookmarks: widget.onClearAllBookmarks,
+                  ),
+                ),
+              );
+            },
+            tooltip: 'Saved bookmarks',
+            icon: const Icon(Icons.bookmark_outline_rounded),
+          ),
           IconButton(
             onPressed: () {
               Navigator.of(context).push(
@@ -447,6 +473,7 @@ class _HomeScreenState extends State<HomeScreen> {
                           topic: topic,
                           isCompleted: _completedTopicIds.contains(topic.id),
                           isBookmarked: _bookmarkedTopicIds.contains(topic.id),
+                          onToggleBookmark: () => _toggleTopicBookmark(topic.id),
                           onTap: () => _openTopicDetail(topic),
                         ),
                     ],

@@ -4,6 +4,7 @@ import 'package:sourceva/data/dashboard_data.dart';
 import 'package:sourceva/data/navigation_data.dart';
 import 'package:sourceva/models/dashboard_models.dart';
 import 'package:sourceva/models/quiz_attempt.dart';
+import 'package:sourceva/screens/bookmarks_screen.dart';
 import 'package:sourceva/screens/topic_detail_screen.dart';
 import 'package:sourceva/services/profile_service.dart';
 import 'package:sourceva/utils/app_colors.dart';
@@ -31,6 +32,7 @@ class ProfileScreen extends StatelessWidget {
     this.onToggleTopicCompleted,
     this.onToggleTopicBookmark,
     this.onToggleRefBookmark,
+    this.onClearAllBookmarks,
     this.onResetProgress,
   });
 
@@ -45,6 +47,7 @@ class ProfileScreen extends StatelessWidget {
   final ValueChanged<String>? onToggleTopicCompleted;
   final ValueChanged<String>? onToggleTopicBookmark;
   final ValueChanged<String>? onToggleRefBookmark;
+  final Future<void> Function()? onClearAllBookmarks;
   final Future<void> Function()? onResetProgress;
 
   List<FeaturedTopic> get _completedTopics => DashboardData.featuredTopics
@@ -313,11 +316,24 @@ class ProfileScreen extends StatelessWidget {
                       ),
                     ),
                     const Spacer(),
-                    Text(
-                      '$bookmarkCount saved',
-                      style: textTheme.labelMedium?.copyWith(
-                        color: colorScheme.primary,
-                      ),
+                    TextButton.icon(
+                      onPressed: () {
+                        Navigator.of(context).push(
+                          MaterialPageRoute<void>(
+                            builder: (_) => BookmarksScreen(
+                              completedTopicIds: completedTopicIds,
+                              bookmarkedTopicIds: bookmarkedTopicIds,
+                              bookmarkedRefIds: bookmarkedRefIds,
+                              onToggleTopicCompleted: onToggleTopicCompleted,
+                              onToggleTopicBookmark: onToggleTopicBookmark,
+                              onToggleRefBookmark: onToggleRefBookmark,
+                              onClearAllBookmarks: onClearAllBookmarks,
+                            ),
+                          ),
+                        );
+                      },
+                      icon: const Icon(Icons.bookmarks_rounded, size: 17),
+                      label: Text('Manage ($bookmarkCount)'),
                     ),
                   ],
                 ),

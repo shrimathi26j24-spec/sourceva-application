@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'package:sourceva/data/navigation_data.dart';
+import 'package:sourceva/screens/bookmarks_screen.dart';
 import 'package:sourceva/screens/gov_info_guide_screen.dart';
 import 'package:sourceva/screens/public_info_guide_screen.dart';
 import 'package:sourceva/screens/reference_materials_screen.dart';
@@ -17,10 +18,20 @@ class ReferencesScreen extends StatefulWidget {
     super.key,
     required this.bookmarkedIds,
     required this.onToggleBookmark,
+    this.completedTopicIds = const {},
+    this.bookmarkedTopicIds = const {},
+    this.onToggleTopicCompleted,
+    this.onToggleTopicBookmark,
+    this.onClearAllBookmarks,
   });
 
   final Set<String> bookmarkedIds;
   final ValueChanged<String> onToggleBookmark;
+  final Set<String> completedTopicIds;
+  final Set<String> bookmarkedTopicIds;
+  final ValueChanged<String>? onToggleTopicCompleted;
+  final ValueChanged<String>? onToggleTopicBookmark;
+  final Future<void> Function()? onClearAllBookmarks;
 
   @override
   State<ReferencesScreen> createState() => _ReferencesScreenState();
@@ -129,6 +140,25 @@ class _ReferencesScreenState extends State<ReferencesScreen> {
       appBar: AppBar(
         title: const Text('References'),
         actions: [
+          IconButton(
+            onPressed: () {
+              Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => BookmarksScreen(
+                    completedTopicIds: widget.completedTopicIds,
+                    bookmarkedTopicIds: widget.bookmarkedTopicIds,
+                    bookmarkedRefIds: widget.bookmarkedIds,
+                    onToggleTopicCompleted: widget.onToggleTopicCompleted,
+                    onToggleTopicBookmark: widget.onToggleTopicBookmark,
+                    onToggleRefBookmark: widget.onToggleBookmark,
+                    onClearAllBookmarks: widget.onClearAllBookmarks,
+                  ),
+                ),
+              );
+            },
+            tooltip: 'Saved bookmarks',
+            icon: const Icon(Icons.bookmark_outline_rounded),
+          ),
           IconButton(
             onPressed: () {
               Navigator.of(context).push(

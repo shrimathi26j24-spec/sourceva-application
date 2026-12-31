@@ -111,6 +111,8 @@ class _LearnScreenState extends State<LearnScreen> {
                             widget.completedTopicIds.contains(topic.id),
                         isBookmarked:
                             widget.bookmarkedTopicIds.contains(topic.id),
+                        onToggleBookmark: () =>
+                            widget.onToggleTopicBookmark(topic.id),
                         onTap: () => _openTopicDetail(topic),
                       ),
                   ],

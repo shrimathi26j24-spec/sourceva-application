@@ -8,6 +8,7 @@ import 'package:sourceva/data/quiz_bank_data.dart';
 import 'package:sourceva/main.dart';
 import 'package:sourceva/models/quiz_attempt.dart';
 import 'package:sourceva/models/search_result_item.dart';
+import 'package:sourceva/screens/bookmarks_screen.dart';
 import 'package:sourceva/screens/gov_info_guide_screen.dart';
 import 'package:sourceva/screens/home_screen.dart';
 import 'package:sourceva/screens/main_shell_screen.dart';
@@ -718,5 +719,50 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byType(MainShellScreen), findsOneWidget);
+  });
+
+  testWidgets('BookmarksScreen filters, removes with undo, and clears all', (
+    WidgetTester tester,
+  ) async {
+    bool cleared = false;
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.lightTheme,
+        home: BookmarksScreen(
+          completedTopicIds: const {'topic-open-data'},
+          bookmarkedTopicIds: const {'topic-source-verification'},
+          bookmarkedRefIds: const {'ref-source-checklist'},
+          onClearAllBookmarks: () async {
+            cleared = true;
+          },
+        ),
+      ),
+    );
+
+    expect(find.text('Saved Bookmarks'), findsOneWidget);
+    expect(find.text('Cross-Checking Sources Step by Step'), findsOneWidget);
+    expect(find.text('5-Step Source Reliability Checklist'), findsOneWidget);
+
+    await tester.tap(find.text('Topics (1)'));
+    await tester.pump();
+    expect(find.text('Cross-Checking Sources Step by Step'), findsOneWidget);
+    expect(find.text('5-Step Source Reliability Checklist'), findsNothing);
+
+    await tester.tap(find.byTooltip('Remove bookmark'));
+    await tester.pump();
+    expect(find.text('No matching bookmarks'), findsOneWidget);
+    expect(find.text('Undo'), findsOneWidget);
+
+    await tester.tap(find.text('Undo'));
+    await tester.pump();
+    expect(find.text('Cross-Checking Sources Step by Step'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('Clear all bookmarks'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilledButton, 'Clear All'));
+    await tester.pumpAndSettle();
+    expect(cleared, isTrue);
+    expect(find.text('No saved bookmarks yet'), findsOneWidget);
   });
 }

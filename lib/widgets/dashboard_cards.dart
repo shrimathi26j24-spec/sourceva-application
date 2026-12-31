@@ -437,12 +437,14 @@ class FeaturedTopicCard extends StatelessWidget {
     required this.isCompleted,
     required this.onTap,
     this.isBookmarked = false,
+    this.onToggleBookmark,
   });
 
   final FeaturedTopic topic;
   final bool isCompleted;
   final bool isBookmarked;
   final VoidCallback onTap;
+  final VoidCallback? onToggleBookmark;
 
   @override
   Widget build(BuildContext context) {
@@ -501,7 +503,22 @@ class FeaturedTopicCard extends StatelessWidget {
                       ],
                     ),
                   ),
-                  if (isBookmarked) ...[
+                  if (onToggleBookmark != null)
+                    IconButton(
+                      onPressed: onToggleBookmark,
+                      tooltip: isBookmarked
+                          ? 'Remove bookmark'
+                          : 'Bookmark topic',
+                      visualDensity: VisualDensity.compact,
+                      icon: Icon(
+                        isBookmarked
+                            ? Icons.bookmark_rounded
+                            : Icons.bookmark_border_rounded,
+                        color: colorScheme.primary,
+                        size: 21,
+                      ),
+                    )
+                  else if (isBookmarked) ...[
                     Icon(
                       Icons.bookmark_rounded,
                       color: colorScheme.primary,
