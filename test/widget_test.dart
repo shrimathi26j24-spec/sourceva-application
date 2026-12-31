@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:sourceva/data/dashboard_data.dart';
 import 'package:sourceva/main.dart';
+import 'package:sourceva/screens/gov_info_guide_screen.dart';
 import 'package:sourceva/screens/home_screen.dart';
 import 'package:sourceva/screens/main_shell_screen.dart';
 import 'package:sourceva/screens/onboarding_screen.dart';
@@ -263,5 +264,24 @@ void main() {
     expect(find.text('Government Websites'), findsOneWidget);
     expect(find.text('Public Service Portals'), findsOneWidget);
     expect(find.text('Why It Matters'), findsOneWidget);
+  });
+
+  testWidgets('renders all Government Information Guide sections', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.lightTheme,
+        home: const GovInfoGuideScreen(),
+      ),
+    );
+
+    expect(find.text('Government Information Guide'), findsOneWidget);
+    expect(find.text('Government Departments'), findsOneWidget);
+    expect(find.text('Public Services'), findsOneWidget);
+    expect(find.text('Application Procedures'), findsOneWidget);
+    expect(find.text('Eligibility Criteria'), findsOneWidget);
+    expect(find.text('Required Documents'), findsOneWidget);
+    expect(find.text('Application Status'), findsOneWidget);
   });
 }
