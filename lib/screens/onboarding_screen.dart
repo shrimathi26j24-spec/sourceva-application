@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'package:sourceva/data/onboarding_data.dart';
 import 'package:sourceva/models/onboarding_slide.dart';
-import 'package:sourceva/screens/home_screen.dart';
+import 'package:sourceva/screens/main_shell_screen.dart';
 import 'package:sourceva/utils/app_colors.dart';
 import 'package:sourceva/utils/app_constants.dart';
 import 'package:sourceva/utils/responsive.dart';
@@ -46,7 +46,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       return;
     }
 
-    final destination = widget.nextScreen ?? const HomeScreen();
+    final destination = widget.nextScreen ?? const MainShellScreen();
     Navigator.of(context).pushReplacement(
       PageRouteBuilder<void>(
         pageBuilder: (_, __, ___) => destination,

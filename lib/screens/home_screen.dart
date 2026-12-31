@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'package:sourceva/data/dashboard_data.dart';
+import 'package:sourceva/data/navigation_data.dart';
 import 'package:sourceva/models/dashboard_models.dart';
 import 'package:sourceva/utils/app_colors.dart';
 import 'package:sourceva/utils/app_constants.dart';
@@ -12,7 +13,16 @@ import 'package:sourceva/widgets/sourceva_logo.dart';
 /// Main Sourceva dashboard featuring search, progress, shortcuts, categories,
 /// daily tips, and featured learning topics.
 class HomeScreen extends StatefulWidget {
-  const HomeScreen({super.key});
+  const HomeScreen({
+    super.key,
+    this.completedTopicIds,
+    this.onToggleTopicCompleted,
+    this.onNavigateToTab,
+  });
+
+  final Set<String>? completedTopicIds;
+  final ValueChanged<String>? onToggleTopicCompleted;
+  final ValueChanged<int>? onNavigateToTab;
 
   @override
   State<HomeScreen> createState() => _HomeScreenState();
@@ -20,9 +30,12 @@ class HomeScreen extends StatefulWidget {
 
 class _HomeScreenState extends State<HomeScreen> {
   final TextEditingController _searchController = TextEditingController();
-  final Set<String> _completedTopicIds = {
+  final Set<String> _localCompletedTopicIds = {
     ...DashboardData.initialCompletedTopicIds,
   };
+
+  Set<String> get _completedTopicIds =>
+      widget.completedTopicIds ?? _localCompletedTopicIds;
 
   String _selectedCategoryId = 'all';
   String _searchQuery = '';
@@ -55,11 +68,17 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   void _toggleTopicCompleted(String topicId) {
+    final externalToggle = widget.onToggleTopicCompleted;
+    if (externalToggle != null) {
+      externalToggle(topicId);
+      return;
+    }
+
     setState(() {
-      if (_completedTopicIds.contains(topicId)) {
-        _completedTopicIds.remove(topicId);
+      if (_localCompletedTopicIds.contains(topicId)) {
+        _localCompletedTopicIds.remove(topicId);
       } else {
-        _completedTopicIds.add(topicId);
+        _localCompletedTopicIds.add(topicId);
       }
     });
   }
@@ -326,12 +345,19 @@ class _HomeScreenState extends State<HomeScreen> {
                         badgeText: '10 Qs',
                         icon: Icons.quiz_rounded,
                         isPrimary: true,
-                        onTap: () => _showShortcutMessage(
-                          title: 'Quick Quiz',
-                          message:
-                              'Interactive quizzes will launch from this shortcut in the quiz module.',
-                          icon: Icons.quiz_rounded,
-                        ),
+                        onTap: () {
+                          final navigate = widget.onNavigateToTab;
+                          if (navigate != null) {
+                            navigate(NavTab.quiz);
+                          } else {
+                            _showShortcutMessage(
+                              title: 'Quick Quiz',
+                              message:
+                                  'Interactive quizzes will launch from this shortcut in the quiz module.',
+                              icon: Icons.quiz_rounded,
+                            );
+                          }
+                        },
                       ),
                     ),
                     SizedBox(width: spacing),
@@ -341,12 +367,19 @@ class _HomeScreenState extends State<HomeScreen> {
                         subtitle: 'Verified source guides',
                         badgeText: 'Library',
                         icon: Icons.menu_book_rounded,
-                        onTap: () => _showShortcutMessage(
-                          title: 'Reference Library',
-                          message:
-                              'Saved checklists and official public-source guides will open here in the reference module.',
-                          icon: Icons.menu_book_rounded,
-                        ),
+                        onTap: () {
+                          final navigate = widget.onNavigateToTab;
+                          if (navigate != null) {
+                            navigate(NavTab.references);
+                          } else {
+                            _showShortcutMessage(
+                              title: 'Reference Library',
+                              message:
+                                  'Saved checklists and official public-source guides will open here in the reference module.',
+                              icon: Icons.menu_book_rounded,
+                            );
+                          }
+                        },
                       ),
                     ),
                   ],

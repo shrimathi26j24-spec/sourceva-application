@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:sourceva/main.dart';
 import 'package:sourceva/screens/home_screen.dart';
+import 'package:sourceva/screens/main_shell_screen.dart';
 import 'package:sourceva/screens/onboarding_screen.dart';
 import 'package:sourceva/utils/app_colors.dart';
 import 'package:sourceva/utils/app_constants.dart';
@@ -36,7 +37,7 @@ void main() {
     expect(find.text('Explore Public Information'), findsOneWidget);
   });
 
-  testWidgets('onboarding advances through all three slides to home', (
+  testWidgets('onboarding advances through all three slides to main shell', (
     WidgetTester tester,
   ) async {
     await tester.pumpWidget(
@@ -62,10 +63,10 @@ void main() {
 
     await tester.tap(find.text('Get Started'));
     await tester.pumpAndSettle();
-    expect(find.byType(HomeScreen), findsOneWidget);
+    expect(find.byType(MainShellScreen), findsOneWidget);
   });
 
-  testWidgets('onboarding Skip button navigates directly to home', (
+  testWidgets('onboarding Skip button navigates directly to main shell', (
     WidgetTester tester,
   ) async {
     await tester.pumpWidget(
@@ -78,7 +79,63 @@ void main() {
     await tester.tap(find.text('Skip'));
     await tester.pumpAndSettle();
 
-    expect(find.byType(HomeScreen), findsOneWidget);
+    expect(find.byType(MainShellScreen), findsOneWidget);
+  });
+
+  testWidgets('switches across all five bottom navigation tabs', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.lightTheme,
+        home: const MainShellScreen(),
+      ),
+    );
+
+    expect(find.byType(NavigationBar), findsOneWidget);
+    expect(find.text('Welcome back!'), findsOneWidget);
+
+    await tester.tap(find.text('Learn'));
+    await tester.pumpAndSettle();
+    expect(find.text('Build your verification skills step by step.'), findsOneWidget);
+
+    await tester.tap(find.text('Quiz'));
+    await tester.pumpAndSettle();
+    expect(find.text('Question 1 of 3'), findsOneWidget);
+
+    await tester.tap(find.text('References'));
+    await tester.pumpAndSettle();
+    expect(find.text('5-Step Source Reliability Checklist'), findsOneWidget);
+
+    await tester.tap(find.text('Profile'));
+    await tester.pumpAndSettle();
+    expect(find.text('Sourceva Learner'), findsOneWidget);
+    expect(find.text(AppConstants.packageName), findsOneWidget);
+
+    await tester.tap(find.text('Home'));
+    await tester.pumpAndSettle();
+    expect(find.text('Welcome back!'), findsOneWidget);
+  });
+
+  testWidgets('Quick Quiz shortcut navigates to Quiz tab', (
+    WidgetTester tester,
+  ) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.lightTheme,
+        home: const MainShellScreen(),
+      ),
+    );
+
+    await tester.tap(find.text('Quick Quiz'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Question 1 of 3'), findsOneWidget);
   });
 
   testWidgets('renders all dashboard sections on compact width', (
