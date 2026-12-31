@@ -6,6 +6,7 @@ import 'package:sourceva/main.dart';
 import 'package:sourceva/screens/home_screen.dart';
 import 'package:sourceva/screens/main_shell_screen.dart';
 import 'package:sourceva/screens/onboarding_screen.dart';
+import 'package:sourceva/screens/public_info_guide_screen.dart';
 import 'package:sourceva/screens/topic_detail_screen.dart';
 import 'package:sourceva/utils/app_colors.dart';
 import 'package:sourceva/utils/app_constants.dart';
@@ -243,5 +244,24 @@ void main() {
     await tester.pump();
     expect(completed, isTrue);
     expect(find.text('Mark Incomplete'), findsOneWidget);
+  });
+
+  testWidgets('renders all Public Information Guide sections', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.lightTheme,
+        home: const PublicInfoGuideScreen(),
+      ),
+    );
+
+    expect(find.text('Public Information Guide'), findsOneWidget);
+    expect(find.text('What Are Public Information Sources?'), findsOneWidget);
+    expect(find.text('Types of Sources'), findsOneWidget);
+    expect(find.text('Official vs. Unofficial Sources'), findsOneWidget);
+    expect(find.text('Government Websites'), findsOneWidget);
+    expect(find.text('Public Service Portals'), findsOneWidget);
+    expect(find.text('Why It Matters'), findsOneWidget);
   });
 }

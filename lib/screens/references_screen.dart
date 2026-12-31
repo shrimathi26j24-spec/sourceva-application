@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
 import 'package:sourceva/data/navigation_data.dart';
+import 'package:sourceva/screens/public_info_guide_screen.dart';
+import 'package:sourceva/utils/app_colors.dart';
 import 'package:sourceva/utils/responsive.dart';
 import 'package:sourceva/widgets/responsive_layout.dart';
 
@@ -149,6 +151,70 @@ class _ReferencesScreenState extends State<ReferencesScreen> {
                             },
                             icon: const Icon(Icons.close_rounded),
                           ),
+                  ),
+                ),
+                SizedBox(height: spacing + 4),
+                Material(
+                  color: AppColors.darkGreen,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                  clipBehavior: Clip.antiAlias,
+                  child: InkWell(
+                    onTap: () {
+                      Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                          builder: (_) => const PublicInfoGuideScreen(),
+                        ),
+                      );
+                    },
+                    child: Padding(
+                      padding: const EdgeInsets.all(18),
+                      child: Row(
+                        children: [
+                          Container(
+                            width: 48,
+                            height: 48,
+                            decoration: BoxDecoration(
+                              color: AppColors.white,
+                              borderRadius: BorderRadius.circular(14),
+                            ),
+                            child: const Icon(
+                              Icons.menu_book_rounded,
+                              color: AppColors.darkGreen,
+                            ),
+                          ),
+                          const SizedBox(width: 14),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  'Public Information Guide',
+                                  style: textTheme.titleMedium?.copyWith(
+                                    color: AppColors.white,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                                const SizedBox(height: 2),
+                                Text(
+                                  'Sources, types, official portals & why they matter',
+                                  style: textTheme.bodySmall?.copyWith(
+                                    color: AppColors.lightGreen.withValues(
+                                      alpha: 0.9,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          const Icon(
+                            Icons.arrow_forward_rounded,
+                            color: AppColors.lightGreen,
+                          ),
+                        ],
+                      ),
+                    ),
                   ),
                 ),
                 SizedBox(height: spacing + 4),
