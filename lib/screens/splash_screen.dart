@@ -3,7 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-import 'package:sourceva/screens/home_screen.dart';
+import 'package:sourceva/screens/onboarding_screen.dart';
 import 'package:sourceva/utils/app_colors.dart';
 import 'package:sourceva/utils/app_constants.dart';
 import 'package:sourceva/utils/responsive.dart';
@@ -110,7 +110,7 @@ class _SplashScreenState extends State<SplashScreen>
       return;
     }
 
-    final destination = widget.nextScreen ?? const HomeScreen();
+    final destination = widget.nextScreen ?? const OnboardingScreen();
     Navigator.of(context).pushReplacement(
       PageRouteBuilder<void>(
         pageBuilder: (_, __, ___) => destination,

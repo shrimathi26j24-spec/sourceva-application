@@ -3,9 +3,11 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:sourceva/main.dart';
 import 'package:sourceva/screens/home_screen.dart';
+import 'package:sourceva/screens/onboarding_screen.dart';
 import 'package:sourceva/utils/app_colors.dart';
 import 'package:sourceva/utils/app_constants.dart';
 import 'package:sourceva/utils/app_theme.dart';
+import 'package:sourceva/widgets/onboarding_page_indicator.dart';
 import 'package:sourceva/widgets/sourceva_logo.dart';
 
 void main() {
@@ -18,7 +20,7 @@ void main() {
     expect(light.colorScheme.surface, AppColors.white);
   });
 
-  testWidgets('renders animated splash screen and navigates automatically', (
+  testWidgets('splash screen automatically navigates to onboarding', (
     WidgetTester tester,
   ) async {
     await tester.pumpWidget(const SourcevaApp());
@@ -30,8 +32,53 @@ void main() {
     await tester.pump(AppConstants.splashDuration);
     await tester.pumpAndSettle();
 
+    expect(find.byType(OnboardingScreen), findsOneWidget);
+    expect(find.text('Explore Public Information'), findsOneWidget);
+  });
+
+  testWidgets('onboarding advances through all three slides to home', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.lightTheme,
+        home: const OnboardingScreen(),
+      ),
+    );
+
+    expect(find.byType(OnboardingPageIndicator), findsOneWidget);
+    expect(find.text('Explore Public Information'), findsOneWidget);
+    expect(find.text('Skip'), findsOneWidget);
+    expect(find.text('Next'), findsOneWidget);
+
+    await tester.tap(find.text('Next'));
+    await tester.pumpAndSettle();
+    expect(find.text('Check Source Reliability'), findsOneWidget);
+
+    await tester.tap(find.text('Next'));
+    await tester.pumpAndSettle();
+    expect(find.text('Test Your Knowledge'), findsOneWidget);
+    expect(find.text('Get Started'), findsOneWidget);
+
+    await tester.tap(find.text('Get Started'));
+    await tester.pumpAndSettle();
     expect(find.byType(HomeScreen), findsOneWidget);
-    expect(find.text('Application Overview'), findsOneWidget);
+  });
+
+  testWidgets('onboarding Skip button navigates directly to home', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.lightTheme,
+        home: const OnboardingScreen(),
+      ),
+    );
+
+    await tester.tap(find.text('Skip'));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(HomeScreen), findsOneWidget);
   });
 
   testWidgets('renders Sourceva home screen on compact width', (
