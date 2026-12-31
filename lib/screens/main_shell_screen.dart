@@ -8,6 +8,8 @@ import 'package:sourceva/screens/learn_screen.dart';
 import 'package:sourceva/screens/profile_screen.dart';
 import 'package:sourceva/screens/quiz_screen.dart';
 import 'package:sourceva/screens/references_screen.dart';
+import 'package:sourceva/services/checklist_service.dart';
+import 'package:sourceva/services/profile_service.dart';
 import 'package:sourceva/services/quiz_progress_service.dart';
 
 /// Main app shell hosting five persistent bottom navigation tabs.
@@ -25,6 +27,8 @@ class MainShellScreen extends StatefulWidget {
 
 class _MainShellScreenState extends State<MainShellScreen> {
   final QuizProgressService _quizProgressService = QuizProgressService();
+  final ChecklistService _checklistService = ChecklistService();
+  final ProfileService _profileService = ProfileService();
   final Set<String> _completedTopicIds = {
     ...DashboardData.initialCompletedTopicIds,
   };
@@ -34,22 +38,46 @@ class _MainShellScreenState extends State<MainShellScreen> {
   final Set<String> _bookmarkedRefIds = {'ref-source-checklist'};
 
   late int _currentIndex;
+  String _username = ProfileService.defaultUsername;
   QuizProgressStats _quizStats = QuizProgressStats.empty;
 
   @override
   void initState() {
     super.initState();
     _currentIndex = widget.initialIndex;
-    _loadQuizStats();
+    _loadLocalState();
   }
 
-  Future<void> _loadQuizStats() async {
+  Future<void> _loadLocalState() async {
     final stats = await _quizProgressService.loadStats();
+    final savedUsername = await _profileService.loadUsername();
     if (!mounted) {
       return;
     }
     setState(() {
       _quizStats = stats;
+      _username = savedUsername;
+    });
+  }
+
+  Future<void> _updateUsername(String nextUsername) async {
+    setState(() {
+      _username = nextUsername;
+    });
+    await _profileService.saveUsername(nextUsername);
+  }
+
+  Future<void> _resetAllProgress() async {
+    final emptyStats = await _quizProgressService.clearHistory();
+    await _checklistService.resetAll();
+    if (!mounted) {
+      return;
+    }
+    setState(() {
+      _completedTopicIds.clear();
+      _bookmarkedTopicIds.clear();
+      _bookmarkedRefIds.clear();
+      _quizStats = emptyStats;
     });
   }
 
@@ -129,9 +157,18 @@ class _MainShellScreenState extends State<MainShellScreen> {
             onToggleBookmark: _toggleBookmark,
           ),
           ProfileScreen(
+            username: _username,
             completedCount: _completedTopicIds.length,
             bookmarkCount: _bookmarkedRefIds.length + _bookmarkedTopicIds.length,
             quizStats: _quizStats,
+            completedTopicIds: _completedTopicIds,
+            bookmarkedTopicIds: _bookmarkedTopicIds,
+            bookmarkedRefIds: _bookmarkedRefIds,
+            onUsernameChanged: _updateUsername,
+            onToggleTopicCompleted: _toggleTopicCompleted,
+            onToggleTopicBookmark: _toggleTopicBookmark,
+            onToggleRefBookmark: _toggleBookmark,
+            onResetProgress: _resetAllProgress,
           ),
         ],
       ),

@@ -12,6 +12,7 @@ import 'package:sourceva/screens/gov_info_guide_screen.dart';
 import 'package:sourceva/screens/home_screen.dart';
 import 'package:sourceva/screens/main_shell_screen.dart';
 import 'package:sourceva/screens/onboarding_screen.dart';
+import 'package:sourceva/screens/profile_screen.dart';
 import 'package:sourceva/screens/public_info_guide_screen.dart';
 import 'package:sourceva/screens/quiz_screen.dart';
 import 'package:sourceva/screens/reference_materials_screen.dart';
@@ -608,5 +609,65 @@ void main() {
     await tester.pump();
     expect(find.text('No results found'), findsOneWidget);
     expect(find.text('Clear Search'), findsOneWidget);
+  });
+
+  testWidgets('ProfileScreen edits username and confirms reset progress', (
+    WidgetTester tester,
+  ) async {
+    String currentName = 'Sourceva Learner';
+    bool didReset = false;
+
+    await tester.pumpWidget(
+      StatefulBuilder(
+        builder: (context, setState) {
+          return MaterialApp(
+            theme: AppTheme.lightTheme,
+            home: ProfileScreen(
+              username: currentName,
+              completedCount: 1,
+              bookmarkCount: 2,
+              completedTopicIds: const {'topic-open-data'},
+              bookmarkedTopicIds: const {'topic-source-verification'},
+              bookmarkedRefIds: const {'ref-source-checklist'},
+              onUsernameChanged: (next) {
+                setState(() {
+                  currentName = next;
+                });
+              },
+              onResetProgress: () async {
+                didReset = true;
+              },
+            ),
+          );
+        },
+      ),
+    );
+
+    expect(find.text('Sourceva Learner'), findsOneWidget);
+    expect(find.text('Navigating Open Data Portals'), findsOneWidget);
+    expect(find.text('Cross-Checking Sources Step by Step'), findsOneWidget);
+    expect(find.text('5-Step Source Reliability Checklist'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('Edit username'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), 'Alex Rivera');
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+    expect(find.text('Alex Rivera'), findsOneWidget);
+
+    await tester.ensureVisible(find.text('Reset Progress'));
+    await tester.tap(find.text('Reset Progress'));
+    await tester.pumpAndSettle();
+    expect(find.text('Reset All Progress?'), findsOneWidget);
+
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+    expect(didReset, isFalse);
+
+    await tester.tap(find.text('Reset Progress'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilledButton, 'Reset Progress'));
+    await tester.pumpAndSettle();
+    expect(didReset, isTrue);
   });
 }

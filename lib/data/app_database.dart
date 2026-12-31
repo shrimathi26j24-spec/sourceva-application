@@ -11,6 +11,7 @@ class AppDatabase {
   static const String checklistTable = 'verification_checklist';
   static const String checklistMetaTable = 'verification_meta';
   static const String quizAttemptsTable = 'quiz_attempts';
+  static const String userPreferencesTable = 'user_preferences';
 
   Database? _database;
 
@@ -45,6 +46,7 @@ class AppDatabase {
     ''');
     await _createChecklistTables(db);
     await _createQuizAttemptsTable(db);
+    await _createUserPreferencesTable(db);
   }
 
   Future<void> _onUpgrade(Database db, int oldVersion, int newVersion) async {
@@ -53,6 +55,9 @@ class AppDatabase {
     }
     if (oldVersion < 3) {
       await _createQuizAttemptsTable(db);
+    }
+    if (oldVersion < 4) {
+      await _createUserPreferencesTable(db);
     }
   }
 
@@ -81,6 +86,15 @@ class AppDatabase {
         correct_answers INTEGER NOT NULL,
         score_percent REAL NOT NULL,
         completed_at TEXT NOT NULL
+      )
+    ''');
+  }
+
+  Future<void> _createUserPreferencesTable(Database db) async {
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS $userPreferencesTable (
+        pref_key TEXT PRIMARY KEY,
+        pref_value TEXT NOT NULL
       )
     ''');
   }
