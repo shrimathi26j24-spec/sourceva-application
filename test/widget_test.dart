@@ -7,6 +7,7 @@ import 'package:sourceva/data/dashboard_data.dart';
 import 'package:sourceva/data/quiz_bank_data.dart';
 import 'package:sourceva/main.dart';
 import 'package:sourceva/models/quiz_attempt.dart';
+import 'package:sourceva/models/search_result_item.dart';
 import 'package:sourceva/screens/gov_info_guide_screen.dart';
 import 'package:sourceva/screens/home_screen.dart';
 import 'package:sourceva/screens/main_shell_screen.dart';
@@ -14,9 +15,11 @@ import 'package:sourceva/screens/onboarding_screen.dart';
 import 'package:sourceva/screens/public_info_guide_screen.dart';
 import 'package:sourceva/screens/quiz_screen.dart';
 import 'package:sourceva/screens/reference_materials_screen.dart';
+import 'package:sourceva/screens/search_screen.dart';
 import 'package:sourceva/screens/source_verification_guide_screen.dart';
 import 'package:sourceva/screens/topic_detail_screen.dart';
 import 'package:sourceva/screens/verification_checklist_screen.dart';
+import 'package:sourceva/services/local_search_service.dart';
 import 'package:sourceva/utils/app_colors.dart';
 import 'package:sourceva/utils/app_constants.dart';
 import 'package:sourceva/utils/app_theme.dart';
@@ -547,5 +550,63 @@ void main() {
     await tester.pump();
     expect(find.text('DigiLocker'), findsOneWidget);
     expect(find.text('https://www.digilocker.gov.in'), findsOneWidget);
+  });
+
+  test('LocalSearchService searches all four content categories offline', () {
+    const service = LocalSearchService();
+    final index = service.buildIndex();
+
+    expect(
+      service.search('Open Data', filterType: SearchResultType.topic, index: index),
+      isNotEmpty,
+    );
+    expect(
+      service.search(
+        'Primary Source',
+        filterType: SearchResultType.definition,
+        index: index,
+      ),
+      isNotEmpty,
+    );
+    expect(
+      service.search(
+        'Gazette',
+        filterType: SearchResultType.governmentConcept,
+        index: index,
+      ),
+      isNotEmpty,
+    );
+    expect(
+      service.search(
+        'DigiLocker',
+        filterType: SearchResultType.reference,
+        index: index,
+      ),
+      isNotEmpty,
+    );
+    expect(service.search('zzznonexistenttermzzz', index: index), isEmpty);
+  });
+
+  testWidgets('SearchScreen displays results and no-result message', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.lightTheme,
+        home: const SearchScreen(),
+      ),
+    );
+
+    expect(find.text('Try searching for'), findsOneWidget);
+
+    await tester.enterText(find.byType(TextField), 'Gazette');
+    await tester.pump();
+    expect(find.text('Official Gazette'), findsOneWidget);
+    expect(find.textContaining('found'), findsOneWidget);
+
+    await tester.enterText(find.byType(TextField), 'zzznonexistenttermzzz');
+    await tester.pump();
+    expect(find.text('No results found'), findsOneWidget);
+    expect(find.text('Clear Search'), findsOneWidget);
   });
 }

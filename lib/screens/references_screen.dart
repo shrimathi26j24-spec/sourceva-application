@@ -4,6 +4,7 @@ import 'package:sourceva/data/navigation_data.dart';
 import 'package:sourceva/screens/gov_info_guide_screen.dart';
 import 'package:sourceva/screens/public_info_guide_screen.dart';
 import 'package:sourceva/screens/reference_materials_screen.dart';
+import 'package:sourceva/screens/search_screen.dart';
 import 'package:sourceva/screens/source_verification_guide_screen.dart';
 import 'package:sourceva/screens/verification_checklist_screen.dart';
 import 'package:sourceva/utils/app_colors.dart';
@@ -127,6 +128,19 @@ class _ReferencesScreenState extends State<ReferencesScreen> {
     return Scaffold(
       appBar: AppBar(
         title: const Text('References'),
+        actions: [
+          IconButton(
+            onPressed: () {
+              Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => const SearchScreen(),
+                ),
+              );
+            },
+            tooltip: 'Search all content',
+            icon: const Icon(Icons.search_rounded),
+          ),
+        ],
       ),
       body: SafeArea(
         child: SingleChildScrollView(

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:sourceva/data/dashboard_data.dart';
 import 'package:sourceva/data/navigation_data.dart';
 import 'package:sourceva/models/dashboard_models.dart';
+import 'package:sourceva/screens/search_screen.dart';
 import 'package:sourceva/screens/topic_detail_screen.dart';
 import 'package:sourceva/utils/app_colors.dart';
 import 'package:sourceva/utils/app_constants.dart';
@@ -205,6 +206,23 @@ class _HomeScreenState extends State<HomeScreen> {
           ],
         ),
         actions: [
+          IconButton(
+            onPressed: () {
+              Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => SearchScreen(
+                    initialQuery: _searchQuery,
+                    completedTopicIds: _completedTopicIds,
+                    bookmarkedTopicIds: _bookmarkedTopicIds,
+                    onToggleTopicCompleted: _toggleTopicCompleted,
+                    onToggleTopicBookmark: _toggleTopicBookmark,
+                  ),
+                ),
+              );
+            },
+            tooltip: 'Search all content',
+            icon: const Icon(Icons.search_rounded),
+          ),
           Padding(
             padding: const EdgeInsets.only(right: 12),
             child: CircleAvatar(
