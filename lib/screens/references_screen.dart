@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:sourceva/data/navigation_data.dart';
 import 'package:sourceva/screens/gov_info_guide_screen.dart';
 import 'package:sourceva/screens/public_info_guide_screen.dart';
+import 'package:sourceva/screens/source_verification_guide_screen.dart';
 import 'package:sourceva/utils/app_colors.dart';
 import 'package:sourceva/utils/responsive.dart';
 import 'package:sourceva/widgets/responsive_layout.dart';
@@ -264,6 +265,66 @@ class _ReferencesScreenState extends State<ReferencesScreen> {
                                 const SizedBox(height: 2),
                                 Text(
                                   'Departments, procedures, documents & status tracking',
+                                  style: textTheme.bodySmall,
+                                ),
+                              ],
+                            ),
+                          ),
+                          Icon(
+                            Icons.arrow_forward_rounded,
+                            color: colorScheme.primary,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                Material(
+                  color: colorScheme.surface,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(20),
+                    side: BorderSide(color: colorScheme.outlineVariant),
+                  ),
+                  clipBehavior: Clip.antiAlias,
+                  child: InkWell(
+                    onTap: () {
+                      Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                          builder: (_) => const SourceVerificationGuideScreen(),
+                        ),
+                      );
+                    },
+                    child: Padding(
+                      padding: const EdgeInsets.all(18),
+                      child: Row(
+                        children: [
+                          Container(
+                            width: 48,
+                            height: 48,
+                            decoration: BoxDecoration(
+                              color: colorScheme.primaryContainer,
+                              borderRadius: BorderRadius.circular(14),
+                            ),
+                            child: Icon(
+                              Icons.verified_user_rounded,
+                              color: colorScheme.onPrimaryContainer,
+                            ),
+                          ),
+                          const SizedBox(width: 14),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  'Source Verification Guide',
+                                  style: textTheme.titleMedium?.copyWith(
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                                const SizedBox(height: 2),
+                                Text(
+                                  'Domains, publishers, dates, red flags & comparisons',
                                   style: textTheme.bodySmall,
                                 ),
                               ],

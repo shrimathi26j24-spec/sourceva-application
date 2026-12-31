@@ -8,6 +8,7 @@ import 'package:sourceva/screens/home_screen.dart';
 import 'package:sourceva/screens/main_shell_screen.dart';
 import 'package:sourceva/screens/onboarding_screen.dart';
 import 'package:sourceva/screens/public_info_guide_screen.dart';
+import 'package:sourceva/screens/source_verification_guide_screen.dart';
 import 'package:sourceva/screens/topic_detail_screen.dart';
 import 'package:sourceva/utils/app_colors.dart';
 import 'package:sourceva/utils/app_constants.dart';
@@ -283,5 +284,25 @@ void main() {
     expect(find.text('Eligibility Criteria'), findsOneWidget);
     expect(find.text('Required Documents'), findsOneWidget);
     expect(find.text('Application Status'), findsOneWidget);
+  });
+
+  testWidgets('renders all Source Verification Guide sections', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.lightTheme,
+        home: const SourceVerificationGuideScreen(),
+      ),
+    );
+
+    expect(find.text('Source Verification Guide'), findsOneWidget);
+    expect(find.text('Domain Checking'), findsOneWidget);
+    expect(find.text('Publisher Identification'), findsOneWidget);
+    expect(find.text('Publication Dates'), findsOneWidget);
+    expect(find.text('Official References'), findsOneWidget);
+    expect(find.text('Contact Information'), findsOneWidget);
+    expect(find.text('Suspicious Websites'), findsOneWidget);
+    expect(find.text('Information Comparison'), findsOneWidget);
   });
 }
