@@ -97,7 +97,9 @@ class _MainShellScreenState extends State<MainShellScreen> {
             onToggleTopicCompleted: _toggleTopicCompleted,
             onToggleTopicBookmark: _toggleTopicBookmark,
           ),
-          const QuizScreen(),
+          QuizScreen(
+            onGoHome: () => _selectTab(NavTab.home),
+          ),
           ReferencesScreen(
             bookmarkedIds: _bookmarkedRefIds,
             onToggleBookmark: _toggleBookmark,

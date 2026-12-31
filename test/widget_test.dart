@@ -19,6 +19,7 @@ import 'package:sourceva/utils/app_colors.dart';
 import 'package:sourceva/utils/app_constants.dart';
 import 'package:sourceva/utils/app_theme.dart';
 import 'package:sourceva/widgets/onboarding_page_indicator.dart';
+import 'package:sourceva/widgets/quiz_results_view.dart';
 import 'package:sourceva/widgets/sourceva_logo.dart';
 
 void main() {
@@ -400,5 +401,58 @@ void main() {
     await tester.tap(find.text('Next Question'));
     await tester.pump();
     expect(find.text('Question 2 of 32'), findsOneWidget);
+  });
+
+  testWidgets('quiz results display stats, percentage, retake, and home', (
+    WidgetTester tester,
+  ) async {
+    bool retaken = false;
+    bool wentHome = false;
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.lightTheme,
+        home: Scaffold(
+          body: SingleChildScrollView(
+            child: QuizResultsView(
+              totalQuestions: 10,
+              correctAnswers: 8,
+              questionResults: const {
+                0: true,
+                1: true,
+                2: false,
+                3: true,
+                4: true,
+                5: true,
+                6: false,
+                7: true,
+                8: true,
+                9: true,
+              },
+              onRetake: () => retaken = true,
+              onGoHome: () => wentHome = true,
+            ),
+          ),
+        ),
+      ),
+    );
+
+    expect(find.text('80%'), findsOneWidget);
+    expect(find.text('Great Verification Skills!'), findsOneWidget);
+    expect(find.text('Total'), findsOneWidget);
+    expect(find.text('Correct'), findsOneWidget);
+    expect(find.text('Incorrect'), findsOneWidget);
+    expect(find.text('10'), findsNWidgets(2));
+    expect(find.text('8'), findsNWidgets(2));
+    expect(find.text('2'), findsNWidgets(2));
+    expect(find.text('Question Breakdown'), findsOneWidget);
+
+    await tester.ensureVisible(find.text('Retake Quiz'));
+    await tester.tap(find.text('Retake Quiz'));
+    expect(retaken, isTrue);
+
+    await tester.ensureVisible(find.text('Back to Home'));
+    await tester.tap(find.text('Back to Home'));
+    expect(wentHome, isTrue);
   });
 }

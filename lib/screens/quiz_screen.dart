@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:sourceva/data/navigation_data.dart';
 import 'package:sourceva/data/quiz_bank_data.dart';
 import 'package:sourceva/utils/app_colors.dart';
+import 'package:sourceva/widgets/quiz_results_view.dart';
 import 'package:sourceva/widgets/responsive_layout.dart';
 
 /// Interactive 4-option MCQ quiz with question numbers, progress bar,
@@ -13,10 +14,12 @@ class QuizScreen extends StatefulWidget {
     super.key,
     this.randomize = true,
     this.initialCategory = QuizBankData.allCategories,
+    this.onGoHome,
   });
 
   final bool randomize;
   final String initialCategory;
+  final VoidCallback? onGoHome;
 
   @override
   State<QuizScreen> createState() => _QuizScreenState();
@@ -204,7 +207,7 @@ class _QuizScreenState extends State<QuizScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Quiz'),
+        title: Text(_isFinished ? 'Quiz Results' : 'Quiz'),
         actions: [
           IconButton(
             onPressed: () => _restartQuiz(randomize: true),
@@ -468,71 +471,19 @@ class _QuizScreenState extends State<QuizScreen> {
   }
 
   Widget _buildSummary(BuildContext context) {
-    final textTheme = Theme.of(context).textTheme;
-    final colorScheme = Theme.of(context).colorScheme;
-    final percent = ((_score / _questions.length) * 100).round();
-    final headline = percent >= 80
-        ? 'Great Verification Skills!'
-        : percent >= 50
-            ? 'Good Progress!'
-            : 'Keep Practicing!';
-
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(28),
-        child: Column(
-          children: [
-            Container(
-              width: 76,
-              height: 76,
-              decoration: BoxDecoration(
-                color: colorScheme.primaryContainer,
-                borderRadius: BorderRadius.circular(24),
-              ),
-              child: Icon(
-                Icons.emoji_events_rounded,
-                size: 40,
-                color: colorScheme.onPrimaryContainer,
-              ),
-            ),
-            const SizedBox(height: 16),
-            Text(
-              headline,
-              textAlign: TextAlign.center,
-              style: textTheme.headlineSmall?.copyWith(
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-            const SizedBox(height: 8),
-            Text(
-              'You scored $_score out of ${_questions.length} ($percent%).',
-              textAlign: TextAlign.center,
-              style: textTheme.bodyLarge,
-            ),
-            const SizedBox(height: 18),
-            ClipRRect(
-              borderRadius: BorderRadius.circular(8),
-              child: LinearProgressIndicator(
-                value: _score / _questions.length,
-                minHeight: 10,
-                backgroundColor:
-                    colorScheme.primaryContainer.withValues(alpha: 0.55),
-                valueColor: AlwaysStoppedAnimation<Color>(colorScheme.primary),
-              ),
-            ),
-            const SizedBox(height: 24),
-            SizedBox(
-              width: double.infinity,
-              height: 52,
-              child: FilledButton.icon(
-                onPressed: () => _restartQuiz(),
-                icon: const Icon(Icons.replay_rounded),
-                label: const Text('Retake Quiz'),
-              ),
-            ),
-          ],
-        ),
-      ),
+    return QuizResultsView(
+      totalQuestions: _questions.length,
+      correctAnswers: _score,
+      questionResults: _results,
+      onRetake: () => _restartQuiz(),
+      onGoHome: () {
+        final callback = widget.onGoHome;
+        if (callback != null) {
+          callback();
+        } else {
+          Navigator.of(context).maybePop();
+        }
+      },
     );
   }
 }
