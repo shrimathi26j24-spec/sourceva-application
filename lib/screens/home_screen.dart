@@ -1,30 +1,268 @@
 import 'package:flutter/material.dart';
 
+import 'package:sourceva/data/dashboard_data.dart';
+import 'package:sourceva/models/dashboard_models.dart';
 import 'package:sourceva/utils/app_colors.dart';
 import 'package:sourceva/utils/app_constants.dart';
 import 'package:sourceva/utils/responsive.dart';
-import 'package:sourceva/widgets/app_status_card.dart';
+import 'package:sourceva/widgets/dashboard_cards.dart';
 import 'package:sourceva/widgets/responsive_layout.dart';
 import 'package:sourceva/widgets/sourceva_logo.dart';
 
-class HomeScreen extends StatelessWidget {
+/// Main Sourceva dashboard featuring search, progress, shortcuts, categories,
+/// daily tips, and featured learning topics.
+class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
+
+  @override
+  State<HomeScreen> createState() => _HomeScreenState();
+}
+
+class _HomeScreenState extends State<HomeScreen> {
+  final TextEditingController _searchController = TextEditingController();
+  final Set<String> _completedTopicIds = {
+    ...DashboardData.initialCompletedTopicIds,
+  };
+
+  String _selectedCategoryId = 'all';
+  String _searchQuery = '';
+  int _tipIndex = 0;
+
+  List<FeaturedTopic> get _filteredTopics {
+    final normalizedQuery = _searchQuery.trim().toLowerCase();
+
+    return DashboardData.featuredTopics.where((topic) {
+      final matchesCategory = _selectedCategoryId == 'all' ||
+          topic.categoryId == _selectedCategoryId;
+      if (!matchesCategory) {
+        return false;
+      }
+
+      if (normalizedQuery.isEmpty) {
+        return true;
+      }
+
+      return topic.title.toLowerCase().contains(normalizedQuery) ||
+          topic.summary.toLowerCase().contains(normalizedQuery) ||
+          topic.categoryLabel.toLowerCase().contains(normalizedQuery);
+    }).toList();
+  }
+
+  void _cycleTip() {
+    setState(() {
+      _tipIndex = (_tipIndex + 1) % DashboardData.dailyTips.length;
+    });
+  }
+
+  void _toggleTopicCompleted(String topicId) {
+    setState(() {
+      if (_completedTopicIds.contains(topicId)) {
+        _completedTopicIds.remove(topicId);
+      } else {
+        _completedTopicIds.add(topicId);
+      }
+    });
+  }
+
+  void _openTopicSheet(FeaturedTopic topic) {
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (sheetContext) {
+        final colorScheme = Theme.of(sheetContext).colorScheme;
+        final textTheme = Theme.of(sheetContext).textTheme;
+        final isCompleted = _completedTopicIds.contains(topic.id);
+
+        return SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
+                  children: [
+                    Container(
+                      width: 48,
+                      height: 48,
+                      decoration: BoxDecoration(
+                        color: colorScheme.primaryContainer,
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                      child: Icon(
+                        topic.icon,
+                        color: colorScheme.onPrimaryContainer,
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            '${topic.categoryLabel}  •  ${topic.readTimeMinutes} min read',
+                            style: textTheme.labelMedium?.copyWith(
+                              color: colorScheme.primary,
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            topic.title,
+                            style: textTheme.titleMedium?.copyWith(
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 14),
+                Text(topic.summary, style: textTheme.bodyLarge),
+                const SizedBox(height: 16),
+                Text(
+                  'Key Takeaways',
+                  style: textTheme.titleSmall?.copyWith(
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                for (final point in topic.takeaways)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 8),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Icon(
+                          Icons.check_circle_rounded,
+                          size: 18,
+                          color: colorScheme.primary,
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(point, style: textTheme.bodyMedium),
+                        ),
+                      ],
+                    ),
+                  ),
+                const SizedBox(height: 16),
+                FilledButton.icon(
+                  onPressed: () {
+                    _toggleTopicCompleted(topic.id);
+                    Navigator.of(sheetContext).pop();
+                  },
+                  icon: Icon(
+                    isCompleted
+                        ? Icons.replay_rounded
+                        : Icons.check_rounded,
+                  ),
+                  label: Text(
+                    isCompleted ? 'Mark as Incomplete' : 'Mark as Complete',
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  void _showShortcutMessage({
+    required String title,
+    required String message,
+    required IconData icon,
+  }) {
+    showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      builder: (sheetContext) {
+        final colorScheme = Theme.of(sheetContext).colorScheme;
+        final textTheme = Theme.of(sheetContext).textTheme;
+
+        return SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
+                  children: [
+                    Container(
+                      width: 44,
+                      height: 44,
+                      decoration: BoxDecoration(
+                        color: colorScheme.primaryContainer,
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                      child: Icon(icon, color: colorScheme.onPrimaryContainer),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Text(
+                        title,
+                        style: textTheme.titleLarge?.copyWith(
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                Text(message, style: textTheme.bodyMedium),
+                const SizedBox(height: 18),
+                FilledButton(
+                  onPressed: () => Navigator.of(sheetContext).pop(),
+                  child: const Text('Got it'),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
+    final colorScheme = Theme.of(context).colorScheme;
     final spacing = Responsive.cardSpacing(context);
-    final screenSize = Responsive.sizeOf(context);
+    final isCompact = Responsive.isCompact(context);
+    final filteredTopics = _filteredTopics;
+    final currentTip = DashboardData.dailyTips[_tipIndex];
 
     return Scaffold(
       appBar: AppBar(
         title: const Row(
           children: [
-            SourcevaLogo(size: 36),
+            SourcevaLogo(size: 34),
             SizedBox(width: 10),
             Text(AppConstants.appName),
           ],
         ),
+        actions: [
+          Padding(
+            padding: const EdgeInsets.only(right: 12),
+            child: CircleAvatar(
+              radius: 18,
+              backgroundColor: colorScheme.primaryContainer,
+              child: Icon(
+                Icons.person_rounded,
+                size: 20,
+                color: colorScheme.onPrimaryContainer,
+              ),
+            ),
+          ),
+        ],
       ),
       body: SafeArea(
         child: SingleChildScrollView(
@@ -32,82 +270,199 @@ class HomeScreen extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                _HeroBanner(screenSize: screenSize),
-                SizedBox(height: spacing + 10),
+                // 1. Welcome message banner
+                _WelcomeBanner(isCompact: isCompact),
+                SizedBox(height: spacing + 4),
+
+                // 2. Search bar
+                TextField(
+                  controller: _searchController,
+                  onChanged: (value) {
+                    setState(() {
+                      _searchQuery = value;
+                    });
+                  },
+                  textInputAction: TextInputAction.search,
+                  decoration: InputDecoration(
+                    hintText: 'Search topics, records, or source checks...',
+                    prefixIcon: const Icon(Icons.search_rounded),
+                    suffixIcon: _searchQuery.isEmpty
+                        ? null
+                        : IconButton(
+                            onPressed: () {
+                              _searchController.clear();
+                              setState(() {
+                                _searchQuery = '';
+                              });
+                            },
+                            tooltip: 'Clear search',
+                            icon: const Icon(Icons.close_rounded),
+                          ),
+                  ),
+                ),
+                SizedBox(height: spacing + 4),
+
+                // 3. Progress indicator
+                DashboardProgressCard(
+                  completedCount: _completedTopicIds.length,
+                  totalCount: DashboardData.featuredTopics.length,
+                ),
+                SizedBox(height: spacing + 8),
+
+                // 4. Quiz & Reference shortcuts
                 Text(
-                  'Application Overview',
+                  'Quick Actions',
                   style: textTheme.titleMedium?.copyWith(
                     fontWeight: FontWeight.w700,
                   ),
                 ),
                 const SizedBox(height: 12),
-                ResponsiveCardGrid(
-                  spacing: spacing,
-                  children: const [
-                    AppStatusCard(
-                      label: 'Application Name',
-                      value: AppConstants.appName,
-                      subtitle: 'Material Design 3 Android app',
-                      icon: Icons.apps_rounded,
+                Row(
+                  children: [
+                    Expanded(
+                      child: ShortcutActionCard(
+                        title: 'Quick Quiz',
+                        subtitle: 'Test verification skills',
+                        badgeText: '10 Qs',
+                        icon: Icons.quiz_rounded,
+                        isPrimary: true,
+                        onTap: () => _showShortcutMessage(
+                          title: 'Quick Quiz',
+                          message:
+                              'Interactive quizzes will launch from this shortcut in the quiz module.',
+                          icon: Icons.quiz_rounded,
+                        ),
+                      ),
                     ),
-                    AppStatusCard(
-                      label: 'Package Name',
-                      value: AppConstants.packageName,
-                      subtitle: 'Configured in Android Gradle',
-                      icon: Icons.inventory_2_rounded,
-                    ),
-                    AppStatusCard(
-                      label: 'App ID',
-                      value: '${AppConstants.appId}',
-                      subtitle: 'Project identifier',
-                      icon: Icons.tag_rounded,
-                    ),
-                    AppStatusCard(
-                      label: 'Local Storage',
-                      value: 'SQLite + Local JSON',
-                      subtitle: AppConstants.databaseName,
-                      icon: Icons.storage_rounded,
+                    SizedBox(width: spacing),
+                    Expanded(
+                      child: ShortcutActionCard(
+                        title: 'Reference',
+                        subtitle: 'Verified source guides',
+                        badgeText: 'Library',
+                        icon: Icons.menu_book_rounded,
+                        onTap: () => _showShortcutMessage(
+                          title: 'Reference Library',
+                          message:
+                              'Saved checklists and official public-source guides will open here in the reference module.',
+                          icon: Icons.menu_book_rounded,
+                        ),
+                      ),
                     ),
                   ],
                 ),
-                SizedBox(height: spacing + 10),
+                SizedBox(height: spacing + 8),
+
+                // 5. Learning categories
                 Text(
-                  'Brand Theme Palette',
+                  'Learning Categories',
                   style: textTheme.titleMedium?.copyWith(
                     fontWeight: FontWeight.w700,
                   ),
                 ),
                 const SizedBox(height: 12),
-                const Card(
-                  child: Padding(
-                    padding: EdgeInsets.all(16),
-                    child: Wrap(
-                      spacing: 12,
-                      runSpacing: 12,
-                      children: [
-                        _PaletteSwatch(
-                          label: 'Dark Green',
-                          hex: '#14532D',
-                          color: AppColors.darkGreen,
-                          foregroundColor: AppColors.white,
-                        ),
-                        _PaletteSwatch(
-                          label: 'Light Green',
-                          hex: '#DCFCE7',
-                          color: AppColors.lightGreen,
-                          foregroundColor: AppColors.darkGreen,
-                        ),
-                        _PaletteSwatch(
-                          label: 'White Surface',
-                          hex: '#FFFFFF',
-                          color: AppColors.white,
-                          foregroundColor: AppColors.textPrimaryLight,
-                          showBorder: true,
-                        ),
-                      ],
-                    ),
+                SizedBox(
+                  height: 126,
+                  child: ListView.separated(
+                    scrollDirection: Axis.horizontal,
+                    physics: const BouncingScrollPhysics(),
+                    itemCount: DashboardData.categories.length,
+                    separatorBuilder: (_, __) => const SizedBox(width: 12),
+                    itemBuilder: (context, index) {
+                      final category = DashboardData.categories[index];
+                      return CategoryCard(
+                        category: category,
+                        isSelected: category.id == _selectedCategoryId,
+                        onTap: () {
+                          setState(() {
+                            _selectedCategoryId = category.id;
+                          });
+                        },
+                      );
+                    },
                   ),
                 ),
+                SizedBox(height: spacing + 8),
+
+                // 6. Daily tip card
+                DailyTipCard(
+                  tip: currentTip,
+                  tipIndex: _tipIndex,
+                  totalTips: DashboardData.dailyTips.length,
+                  onNextTip: _cycleTip,
+                ),
+                SizedBox(height: spacing + 8),
+
+                // 7. Featured topics
+                Row(
+                  children: [
+                    Text(
+                      'Featured Topics',
+                      style: textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    const Spacer(),
+                    Text(
+                      '${filteredTopics.length} shown',
+                      style: textTheme.labelMedium?.copyWith(
+                        color: colorScheme.primary,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                if (filteredTopics.isEmpty)
+                  Card(
+                    child: Padding(
+                      padding: const EdgeInsets.all(24),
+                      child: Column(
+                        children: [
+                          Icon(
+                            Icons.search_off_rounded,
+                            size: 36,
+                            color: colorScheme.onSurfaceVariant,
+                          ),
+                          const SizedBox(height: 8),
+                          Text(
+                            'No matching topics found',
+                            style: textTheme.titleSmall?.copyWith(
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            'Try a different keyword or select All Topics.',
+                            textAlign: TextAlign.center,
+                            style: textTheme.bodySmall,
+                          ),
+                          const SizedBox(height: 12),
+                          TextButton(
+                            onPressed: () {
+                              _searchController.clear();
+                              setState(() {
+                                _searchQuery = '';
+                                _selectedCategoryId = 'all';
+                              });
+                            },
+                            child: const Text('Reset filters'),
+                          ),
+                        ],
+                      ),
+                    ),
+                  )
+                else
+                  ResponsiveCardGrid(
+                    spacing: spacing,
+                    children: [
+                      for (final topic in filteredTopics)
+                        FeaturedTopicCard(
+                          topic: topic,
+                          isCompleted: _completedTopicIds.contains(topic.id),
+                          onTap: () => _openTopicSheet(topic),
+                        ),
+                    ],
+                  ),
               ],
             ),
           ),
@@ -117,18 +472,17 @@ class HomeScreen extends StatelessWidget {
   }
 }
 
-class _HeroBanner extends StatelessWidget {
-  const _HeroBanner({required this.screenSize});
+class _WelcomeBanner extends StatelessWidget {
+  const _WelcomeBanner({required this.isCompact});
 
-  final ScreenSize screenSize;
+  final bool isCompact;
 
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
-    final isWide = screenSize != ScreenSize.compact;
 
     return Container(
-      padding: EdgeInsets.all(isWide ? 28 : 22),
+      padding: EdgeInsets.all(isCompact ? 20 : 26),
       decoration: BoxDecoration(
         gradient: const LinearGradient(
           colors: [AppColors.darkGreen, AppColors.emeraldGreen],
@@ -144,94 +498,66 @@ class _HeroBanner extends StatelessWidget {
           ),
         ],
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+      child: Row(
         children: [
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-            decoration: BoxDecoration(
-              color: AppColors.lightGreen.withValues(alpha: 0.2),
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Icon(
-                  Icons.palette_rounded,
-                  size: 16,
-                  color: AppColors.lightGreen,
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 5,
+                  ),
+                  decoration: BoxDecoration(
+                    color: AppColors.lightGreen.withValues(alpha: 0.18),
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: Text(
+                    AppConstants.appTagline,
+                    style: textTheme.labelSmall?.copyWith(
+                      color: AppColors.lightGreen,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
                 ),
-                const SizedBox(width: 6),
+                const SizedBox(height: 12),
                 Text(
-                  'Material 3 Theme',
-                  style: textTheme.labelMedium?.copyWith(
-                    color: AppColors.lightGreen,
+                  'Welcome back!',
+                  style: (isCompact
+                          ? textTheme.headlineSmall
+                          : textTheme.headlineMedium)
+                      ?.copyWith(
+                    color: AppColors.white,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  'Explore public information, verify sources, and build lasting confidence.',
+                  style: textTheme.bodyMedium?.copyWith(
+                    color: AppColors.lightGreen.withValues(alpha: 0.92),
                   ),
                 ),
               ],
             ),
           ),
-          const SizedBox(height: 16),
-          Text(
-            'Welcome to ${AppConstants.appName}',
-            style: (isWide ? textTheme.headlineMedium : textTheme.headlineSmall)
-                ?.copyWith(color: AppColors.white),
-          ),
-          const SizedBox(height: 8),
-          Text(
-            'Clean dark green, white, and light green design with rounded cards, modern typography, and responsive layouts.',
-            style: textTheme.bodyMedium?.copyWith(
-              color: AppColors.lightGreen.withValues(alpha: 0.92),
+          if (!isCompact) ...[
+            const SizedBox(width: 20),
+            Container(
+              width: 72,
+              height: 72,
+              decoration: BoxDecoration(
+                color: AppColors.lightGreen.withValues(alpha: 0.18),
+                borderRadius: BorderRadius.circular(20),
+              ),
+              child: const Icon(
+                Icons.verified_user_rounded,
+                size: 36,
+                color: AppColors.lightGreen,
+              ),
             ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _PaletteSwatch extends StatelessWidget {
-  const _PaletteSwatch({
-    required this.label,
-    required this.hex,
-    required this.color,
-    required this.foregroundColor,
-    this.showBorder = false,
-  });
-
-  final String label;
-  final String hex;
-  final Color color;
-  final Color foregroundColor;
-  final bool showBorder;
-
-  @override
-  Widget build(BuildContext context) {
-    final textTheme = Theme.of(context).textTheme;
-
-    return Container(
-      constraints: const BoxConstraints(minWidth: 140),
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-      decoration: BoxDecoration(
-        color: color,
-        borderRadius: BorderRadius.circular(14),
-        border: showBorder ? Border.all(color: AppColors.outlineLight) : null,
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Text(
-            label,
-            style: textTheme.labelLarge?.copyWith(color: foregroundColor),
-          ),
-          const SizedBox(height: 2),
-          Text(
-            hex,
-            style: textTheme.labelSmall?.copyWith(
-              color: foregroundColor.withValues(alpha: 0.8),
-            ),
-          ),
+          ],
         ],
       ),
     );

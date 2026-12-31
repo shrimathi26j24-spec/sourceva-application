@@ -81,7 +81,7 @@ void main() {
     expect(find.byType(HomeScreen), findsOneWidget);
   });
 
-  testWidgets('renders Sourceva home screen on compact width', (
+  testWidgets('renders all dashboard sections on compact width', (
     WidgetTester tester,
   ) async {
     tester.view.physicalSize = const Size(390, 844);
@@ -96,16 +96,20 @@ void main() {
       ),
     );
 
-    expect(find.text(AppConstants.appName), findsWidgets);
-    expect(find.text(AppConstants.packageName), findsOneWidget);
-    expect(find.text('${AppConstants.appId}'), findsOneWidget);
-    expect(find.text('Material 3 Theme'), findsOneWidget);
+    expect(find.text('Welcome back!'), findsOneWidget);
+    expect(find.byType(TextField), findsOneWidget);
+    expect(find.text('Learning Progress'), findsOneWidget);
+    expect(find.text('Quick Quiz'), findsOneWidget);
+    expect(find.text('Reference'), findsOneWidget);
+    expect(find.text('Learning Categories'), findsOneWidget);
+    expect(find.text('Check the Date First'), findsOneWidget);
+    expect(find.text('Featured Topics'), findsOneWidget);
   });
 
-  testWidgets('renders responsive grid on expanded width', (
+  testWidgets('filters topics via search and cycles daily tips', (
     WidgetTester tester,
   ) async {
-    tester.view.physicalSize = const Size(1024, 768);
+    tester.view.physicalSize = const Size(1024, 900);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
@@ -117,7 +121,13 @@ void main() {
       ),
     );
 
-    expect(find.text('Application Overview'), findsOneWidget);
-    expect(find.text('Brand Theme Palette'), findsOneWidget);
+    await tester.tap(find.text('Next tip'));
+    await tester.pump();
+    expect(find.text('Follow the Citation Back'), findsOneWidget);
+
+    await tester.enterText(find.byType(TextField), 'Open Data');
+    await tester.pump();
+    expect(find.text('Navigating Open Data Portals'), findsOneWidget);
+    expect(find.text('1 shown'), findsOneWidget);
   });
 }
