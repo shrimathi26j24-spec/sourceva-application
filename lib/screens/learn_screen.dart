@@ -2,20 +2,25 @@ import 'package:flutter/material.dart';
 
 import 'package:sourceva/data/dashboard_data.dart';
 import 'package:sourceva/models/dashboard_models.dart';
+import 'package:sourceva/screens/topic_detail_screen.dart';
 import 'package:sourceva/utils/responsive.dart';
 import 'package:sourceva/widgets/dashboard_cards.dart';
 import 'package:sourceva/widgets/responsive_layout.dart';
 
-/// Learning modules tab reusing dashboard topics and live completion state.
+/// Learning modules tab reusing dashboard topics, completion, and bookmarks.
 class LearnScreen extends StatefulWidget {
   const LearnScreen({
     super.key,
     required this.completedTopicIds,
+    required this.bookmarkedTopicIds,
     required this.onToggleTopicCompleted,
+    required this.onToggleTopicBookmark,
   });
 
   final Set<String> completedTopicIds;
+  final Set<String> bookmarkedTopicIds;
   final ValueChanged<String> onToggleTopicCompleted;
+  final ValueChanged<String> onToggleTopicBookmark;
 
   @override
   State<LearnScreen> createState() => _LearnScreenState();
@@ -33,83 +38,17 @@ class _LearnScreenState extends State<LearnScreen> {
         .toList();
   }
 
-  void _openLessonSheet(FeaturedTopic topic) {
-    final isCompleted = widget.completedTopicIds.contains(topic.id);
-
-    showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      showDragHandle: true,
-      builder: (sheetContext) {
-        final colorScheme = Theme.of(sheetContext).colorScheme;
-        final textTheme = Theme.of(sheetContext).textTheme;
-
-        return SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Text(
-                  '${topic.categoryLabel}  •  ${topic.difficulty}  •  ${topic.readTimeMinutes} min',
-                  style: textTheme.labelMedium?.copyWith(
-                    color: colorScheme.primary,
-                  ),
-                ),
-                const SizedBox(height: 6),
-                Text(
-                  topic.title,
-                  style: textTheme.titleLarge?.copyWith(
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-                const SizedBox(height: 10),
-                Text(topic.summary, style: textTheme.bodyLarge),
-                const SizedBox(height: 14),
-                Text(
-                  'Key Takeaways',
-                  style: textTheme.titleSmall?.copyWith(
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-                const SizedBox(height: 8),
-                for (final point in topic.takeaways)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 8),
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Icon(
-                          Icons.check_circle_rounded,
-                          size: 18,
-                          color: colorScheme.primary,
-                        ),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: Text(point, style: textTheme.bodyMedium),
-                        ),
-                      ],
-                    ),
-                  ),
-                const SizedBox(height: 16),
-                FilledButton.icon(
-                  onPressed: () {
-                    widget.onToggleTopicCompleted(topic.id);
-                    Navigator.of(sheetContext).pop();
-                  },
-                  icon: Icon(
-                    isCompleted ? Icons.replay_rounded : Icons.check_rounded,
-                  ),
-                  label: Text(
-                    isCompleted ? 'Mark as Incomplete' : 'Mark Lesson Complete',
-                  ),
-                ),
-              ],
-            ),
-          ),
-        );
-      },
+  void _openTopicDetail(FeaturedTopic topic) {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => TopicDetailScreen(
+          topic: topic,
+          initialIsCompleted: widget.completedTopicIds.contains(topic.id),
+          initialIsBookmarked: widget.bookmarkedTopicIds.contains(topic.id),
+          onToggleCompleted: widget.onToggleTopicCompleted,
+          onToggleBookmark: widget.onToggleTopicBookmark,
+        ),
+      ),
     );
   }
 
@@ -170,7 +109,9 @@ class _LearnScreenState extends State<LearnScreen> {
                         topic: topic,
                         isCompleted:
                             widget.completedTopicIds.contains(topic.id),
-                        onTap: () => _openLessonSheet(topic),
+                        isBookmarked:
+                            widget.bookmarkedTopicIds.contains(topic.id),
+                        onTap: () => _openTopicDetail(topic),
                       ),
                   ],
                 ),

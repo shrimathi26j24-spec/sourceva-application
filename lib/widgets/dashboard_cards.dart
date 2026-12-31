@@ -436,10 +436,12 @@ class FeaturedTopicCard extends StatelessWidget {
     required this.topic,
     required this.isCompleted,
     required this.onTap,
+    this.isBookmarked = false,
   });
 
   final FeaturedTopic topic;
   final bool isCompleted;
+  final bool isBookmarked;
   final VoidCallback onTap;
 
   @override
@@ -499,6 +501,14 @@ class FeaturedTopicCard extends StatelessWidget {
                       ],
                     ),
                   ),
+                  if (isBookmarked) ...[
+                    Icon(
+                      Icons.bookmark_rounded,
+                      color: colorScheme.primary,
+                      size: 20,
+                    ),
+                    const SizedBox(width: 4),
+                  ],
                   Icon(
                     isCompleted
                         ? Icons.check_circle_rounded

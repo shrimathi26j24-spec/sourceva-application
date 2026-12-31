@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:sourceva/data/dashboard_data.dart';
 import 'package:sourceva/data/navigation_data.dart';
 import 'package:sourceva/models/dashboard_models.dart';
+import 'package:sourceva/screens/topic_detail_screen.dart';
 import 'package:sourceva/utils/app_colors.dart';
 import 'package:sourceva/utils/app_constants.dart';
 import 'package:sourceva/utils/responsive.dart';
@@ -16,12 +17,16 @@ class HomeScreen extends StatefulWidget {
   const HomeScreen({
     super.key,
     this.completedTopicIds,
+    this.bookmarkedTopicIds,
     this.onToggleTopicCompleted,
+    this.onToggleTopicBookmark,
     this.onNavigateToTab,
   });
 
   final Set<String>? completedTopicIds;
+  final Set<String>? bookmarkedTopicIds;
   final ValueChanged<String>? onToggleTopicCompleted;
+  final ValueChanged<String>? onToggleTopicBookmark;
   final ValueChanged<int>? onNavigateToTab;
 
   @override
@@ -33,9 +38,15 @@ class _HomeScreenState extends State<HomeScreen> {
   final Set<String> _localCompletedTopicIds = {
     ...DashboardData.initialCompletedTopicIds,
   };
+  final Set<String> _localBookmarkedTopicIds = {
+    ...DashboardData.initialBookmarkedTopicIds,
+  };
 
   Set<String> get _completedTopicIds =>
       widget.completedTopicIds ?? _localCompletedTopicIds;
+
+  Set<String> get _bookmarkedTopicIds =>
+      widget.bookmarkedTopicIds ?? _localBookmarkedTopicIds;
 
   String _selectedCategoryId = 'all';
   String _searchQuery = '';
@@ -83,108 +94,33 @@ class _HomeScreenState extends State<HomeScreen> {
     });
   }
 
-  void _openTopicSheet(FeaturedTopic topic) {
-    showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      showDragHandle: true,
-      builder: (sheetContext) {
-        final colorScheme = Theme.of(sheetContext).colorScheme;
-        final textTheme = Theme.of(sheetContext).textTheme;
-        final isCompleted = _completedTopicIds.contains(topic.id);
+  void _toggleTopicBookmark(String topicId) {
+    final externalToggle = widget.onToggleTopicBookmark;
+    if (externalToggle != null) {
+      externalToggle(topicId);
+      return;
+    }
 
-        return SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Row(
-                  children: [
-                    Container(
-                      width: 48,
-                      height: 48,
-                      decoration: BoxDecoration(
-                        color: colorScheme.primaryContainer,
-                        borderRadius: BorderRadius.circular(14),
-                      ),
-                      child: Icon(
-                        topic.icon,
-                        color: colorScheme.onPrimaryContainer,
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            '${topic.categoryLabel}  •  ${topic.readTimeMinutes} min read',
-                            style: textTheme.labelMedium?.copyWith(
-                              color: colorScheme.primary,
-                            ),
-                          ),
-                          const SizedBox(height: 2),
-                          Text(
-                            topic.title,
-                            style: textTheme.titleMedium?.copyWith(
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 14),
-                Text(topic.summary, style: textTheme.bodyLarge),
-                const SizedBox(height: 16),
-                Text(
-                  'Key Takeaways',
-                  style: textTheme.titleSmall?.copyWith(
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-                const SizedBox(height: 8),
-                for (final point in topic.takeaways)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 8),
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Icon(
-                          Icons.check_circle_rounded,
-                          size: 18,
-                          color: colorScheme.primary,
-                        ),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: Text(point, style: textTheme.bodyMedium),
-                        ),
-                      ],
-                    ),
-                  ),
-                const SizedBox(height: 16),
-                FilledButton.icon(
-                  onPressed: () {
-                    _toggleTopicCompleted(topic.id);
-                    Navigator.of(sheetContext).pop();
-                  },
-                  icon: Icon(
-                    isCompleted
-                        ? Icons.replay_rounded
-                        : Icons.check_rounded,
-                  ),
-                  label: Text(
-                    isCompleted ? 'Mark as Incomplete' : 'Mark as Complete',
-                  ),
-                ),
-              ],
-            ),
-          ),
-        );
-      },
+    setState(() {
+      if (_localBookmarkedTopicIds.contains(topicId)) {
+        _localBookmarkedTopicIds.remove(topicId);
+      } else {
+        _localBookmarkedTopicIds.add(topicId);
+      }
+    });
+  }
+
+  void _openTopicDetail(FeaturedTopic topic) {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => TopicDetailScreen(
+          topic: topic,
+          initialIsCompleted: _completedTopicIds.contains(topic.id),
+          initialIsBookmarked: _bookmarkedTopicIds.contains(topic.id),
+          onToggleCompleted: _toggleTopicCompleted,
+          onToggleBookmark: _toggleTopicBookmark,
+        ),
+      ),
     );
   }
 
@@ -492,7 +428,8 @@ class _HomeScreenState extends State<HomeScreen> {
                         FeaturedTopicCard(
                           topic: topic,
                           isCompleted: _completedTopicIds.contains(topic.id),
-                          onTap: () => _openTopicSheet(topic),
+                          isBookmarked: _bookmarkedTopicIds.contains(topic.id),
+                          onTap: () => _openTopicDetail(topic),
                         ),
                     ],
                   ),

@@ -26,6 +26,9 @@ class _MainShellScreenState extends State<MainShellScreen> {
   final Set<String> _completedTopicIds = {
     ...DashboardData.initialCompletedTopicIds,
   };
+  final Set<String> _bookmarkedTopicIds = {
+    ...DashboardData.initialBookmarkedTopicIds,
+  };
   final Set<String> _bookmarkedRefIds = {'ref-source-checklist'};
 
   @override
@@ -53,6 +56,16 @@ class _MainShellScreenState extends State<MainShellScreen> {
     });
   }
 
+  void _toggleTopicBookmark(String topicId) {
+    setState(() {
+      if (_bookmarkedTopicIds.contains(topicId)) {
+        _bookmarkedTopicIds.remove(topicId);
+      } else {
+        _bookmarkedTopicIds.add(topicId);
+      }
+    });
+  }
+
   void _toggleBookmark(String refId) {
     setState(() {
       if (_bookmarkedRefIds.contains(refId)) {
@@ -73,12 +86,16 @@ class _MainShellScreenState extends State<MainShellScreen> {
         children: [
           HomeScreen(
             completedTopicIds: _completedTopicIds,
+            bookmarkedTopicIds: _bookmarkedTopicIds,
             onToggleTopicCompleted: _toggleTopicCompleted,
+            onToggleTopicBookmark: _toggleTopicBookmark,
             onNavigateToTab: _selectTab,
           ),
           LearnScreen(
             completedTopicIds: _completedTopicIds,
+            bookmarkedTopicIds: _bookmarkedTopicIds,
             onToggleTopicCompleted: _toggleTopicCompleted,
+            onToggleTopicBookmark: _toggleTopicBookmark,
           ),
           const QuizScreen(),
           ReferencesScreen(
@@ -87,7 +104,7 @@ class _MainShellScreenState extends State<MainShellScreen> {
           ),
           ProfileScreen(
             completedCount: _completedTopicIds.length,
-            bookmarkCount: _bookmarkedRefIds.length,
+            bookmarkCount: _bookmarkedRefIds.length + _bookmarkedTopicIds.length,
           ),
         ],
       ),

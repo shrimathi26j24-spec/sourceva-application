@@ -99,9 +99,9 @@ class ProfileScreen extends StatelessWidget {
                       icon: Icons.check_circle_rounded,
                     ),
                     AppStatusCard(
-                      label: 'Saved References',
+                      label: 'Saved Bookmarks',
                       value: '$bookmarkCount',
-                      subtitle: 'Bookmarked guides & checklists',
+                      subtitle: 'Topics, guides & checklists',
                       icon: Icons.bookmark_rounded,
                     ),
                   ],

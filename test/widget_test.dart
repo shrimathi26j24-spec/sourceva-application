@@ -6,6 +6,7 @@ import 'package:sourceva/main.dart';
 import 'package:sourceva/screens/home_screen.dart';
 import 'package:sourceva/screens/main_shell_screen.dart';
 import 'package:sourceva/screens/onboarding_screen.dart';
+import 'package:sourceva/screens/topic_detail_screen.dart';
 import 'package:sourceva/utils/app_colors.dart';
 import 'package:sourceva/utils/app_constants.dart';
 import 'package:sourceva/utils/app_theme.dart';
@@ -205,5 +206,42 @@ void main() {
     await tester.pump();
     expect(find.text('Navigating Open Data Portals'), findsOneWidget);
     expect(find.text('1 shown'), findsOneWidget);
+  });
+
+  testWidgets('topic detail screen shows all sections and toggles bookmark', (
+    WidgetTester tester,
+  ) async {
+    final topic = DashboardData.featuredTopics.first;
+    bool bookmarked = false;
+    bool completed = false;
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.lightTheme,
+        home: TopicDetailScreen(
+          topic: topic,
+          initialIsCompleted: false,
+          initialIsBookmarked: false,
+          onToggleBookmark: (_) => bookmarked = !bookmarked,
+          onToggleCompleted: (_) => completed = !completed,
+        ),
+      ),
+    );
+
+    expect(find.text('Simple Explanation'), findsOneWidget);
+    expect(find.text('Important Points'), findsOneWidget);
+    expect(find.text('Examples'), findsOneWidget);
+    expect(find.text('Step-by-Step Guidance'), findsOneWidget);
+    expect(find.text('Key Takeaways'), findsOneWidget);
+
+    await tester.tap(find.text('Save'));
+    await tester.pump();
+    expect(bookmarked, isTrue);
+    expect(find.text('Saved'), findsOneWidget);
+
+    await tester.tap(find.text('Mark as Complete'));
+    await tester.pump();
+    expect(completed, isTrue);
+    expect(find.text('Mark Incomplete'), findsOneWidget);
   });
 }

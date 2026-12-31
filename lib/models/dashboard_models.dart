@@ -16,6 +16,20 @@ class LearningCategory {
   final int topicCount;
 }
 
+class TopicExample {
+  const TopicExample({
+    required this.title,
+    required this.scenario,
+    required this.note,
+    required this.isReliable,
+  });
+
+  final String title;
+  final String scenario;
+  final String note;
+  final bool isReliable;
+}
+
 class FeaturedTopic {
   const FeaturedTopic({
     required this.id,
@@ -23,6 +37,10 @@ class FeaturedTopic {
     required this.categoryLabel,
     required this.title,
     required this.summary,
+    required this.explanation,
+    required this.importantPoints,
+    required this.examples,
+    required this.steps,
     required this.takeaways,
     required this.readTimeMinutes,
     required this.difficulty,
@@ -34,6 +52,10 @@ class FeaturedTopic {
   final String categoryLabel;
   final String title;
   final String summary;
+  final String explanation;
+  final List<String> importantPoints;
+  final List<TopicExample> examples;
+  final List<String> steps;
   final List<String> takeaways;
   final int readTimeMinutes;
   final String difficulty;
