@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:sourceva/data/dashboard_data.dart';
 import 'package:sourceva/main.dart';
 import 'package:sourceva/screens/home_screen.dart';
 import 'package:sourceva/screens/main_shell_screen.dart';
@@ -136,6 +137,24 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Question 1 of 3'), findsOneWidget);
+  });
+
+  test('configures 8 learning categories with matching topics', () {
+    expect(DashboardData.learningCategories.length, 8);
+    expect(
+      DashboardData.learningCategories.map((c) => c.title),
+      containsAll([
+        'Public Information Sources',
+        'Official Government Departments',
+        'Public Services',
+        'Reliable Information',
+        'Misinformation',
+        'Source Verification',
+        'Government Procedures',
+        'Citizen Rights & RTI',
+      ]),
+    );
+    expect(DashboardData.featuredTopics.length, 8);
   });
 
   testWidgets('renders all dashboard sections on compact width', (

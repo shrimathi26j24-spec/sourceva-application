@@ -259,7 +259,7 @@ class CategoryCard extends StatelessWidget {
       child: InkWell(
         onTap: onTap,
         child: Container(
-          width: 152,
+          width: 184,
           padding: const EdgeInsets.all(14),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -302,7 +302,7 @@ class CategoryCard extends StatelessWidget {
                 children: [
                   Text(
                     category.title,
-                    maxLines: 1,
+                    maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                     style: textTheme.titleSmall?.copyWith(
                       color: isSelected
