@@ -570,7 +570,8 @@ class ProfileScreen extends StatelessWidget {
                     ),
                     AppStatusCard(
                       label: 'Local Storage',
-                      value: 'SQLite (${AppConstants.databaseName})',
+                      value:
+                          'SQLite v${AppConstants.databaseVersion} (${AppConstants.databaseName})',
                       icon: Icons.storage_rounded,
                     ),
                   ],

@@ -8,11 +8,14 @@ import 'package:sourceva/screens/learn_screen.dart';
 import 'package:sourceva/screens/profile_screen.dart';
 import 'package:sourceva/screens/quiz_screen.dart';
 import 'package:sourceva/screens/references_screen.dart';
+import 'package:sourceva/services/app_storage_service.dart';
 import 'package:sourceva/services/checklist_service.dart';
 import 'package:sourceva/services/profile_service.dart';
 import 'package:sourceva/services/quiz_progress_service.dart';
 
-/// Main app shell hosting five persistent bottom navigation tabs.
+/// Main app shell hosting five persistent bottom navigation tabs with
+/// SQLite-backed profile, quiz scores, bookmarks, learning progress, and
+/// checklist persistence.
 class MainShellScreen extends StatefulWidget {
   const MainShellScreen({
     super.key,
@@ -26,6 +29,7 @@ class MainShellScreen extends StatefulWidget {
 }
 
 class _MainShellScreenState extends State<MainShellScreen> {
+  final AppStorageService _storageService = AppStorageService();
   final QuizProgressService _quizProgressService = QuizProgressService();
   final ChecklistService _checklistService = ChecklistService();
   final ProfileService _profileService = ProfileService();
@@ -35,7 +39,9 @@ class _MainShellScreenState extends State<MainShellScreen> {
   final Set<String> _bookmarkedTopicIds = {
     ...DashboardData.initialBookmarkedTopicIds,
   };
-  final Set<String> _bookmarkedRefIds = {'ref-source-checklist'};
+  final Set<String> _bookmarkedRefIds = {
+    ...AppStorageService.initialBookmarkedRefIds,
+  };
 
   late int _currentIndex;
   String _username = ProfileService.defaultUsername;
@@ -51,12 +57,22 @@ class _MainShellScreenState extends State<MainShellScreen> {
   Future<void> _loadLocalState() async {
     final stats = await _quizProgressService.loadStats();
     final savedUsername = await _profileService.loadUsername();
+    final learningState = await _storageService.loadLearningState();
     if (!mounted) {
       return;
     }
     setState(() {
       _quizStats = stats;
       _username = savedUsername;
+      _completedTopicIds
+        ..clear()
+        ..addAll(learningState.completedTopicIds);
+      _bookmarkedTopicIds
+        ..clear()
+        ..addAll(learningState.bookmarkedTopicIds);
+      _bookmarkedRefIds
+        ..clear()
+        ..addAll(learningState.bookmarkedRefIds);
     });
   }
 
@@ -70,6 +86,7 @@ class _MainShellScreenState extends State<MainShellScreen> {
   Future<void> _resetAllProgress() async {
     final emptyStats = await _quizProgressService.clearHistory();
     await _checklistService.resetAll();
+    await _storageService.resetLearningAndBookmarks();
     if (!mounted) {
       return;
     }
@@ -97,33 +114,47 @@ class _MainShellScreenState extends State<MainShellScreen> {
   }
 
   void _toggleTopicCompleted(String topicId) {
+    final nowCompleted = !_completedTopicIds.contains(topicId);
     setState(() {
-      if (_completedTopicIds.contains(topicId)) {
-        _completedTopicIds.remove(topicId);
-      } else {
+      if (nowCompleted) {
         _completedTopicIds.add(topicId);
+      } else {
+        _completedTopicIds.remove(topicId);
       }
     });
+    _storageService.setTopicCompleted(topicId, nowCompleted);
   }
 
   void _toggleTopicBookmark(String topicId) {
+    final nowBookmarked = !_bookmarkedTopicIds.contains(topicId);
     setState(() {
-      if (_bookmarkedTopicIds.contains(topicId)) {
-        _bookmarkedTopicIds.remove(topicId);
-      } else {
+      if (nowBookmarked) {
         _bookmarkedTopicIds.add(topicId);
+      } else {
+        _bookmarkedTopicIds.remove(topicId);
       }
     });
+    _storageService.setBookmarked(
+      itemType: BookmarkType.topic,
+      itemId: topicId,
+      isBookmarked: nowBookmarked,
+    );
   }
 
   void _toggleBookmark(String refId) {
+    final nowBookmarked = !_bookmarkedRefIds.contains(refId);
     setState(() {
-      if (_bookmarkedRefIds.contains(refId)) {
-        _bookmarkedRefIds.remove(refId);
-      } else {
+      if (nowBookmarked) {
         _bookmarkedRefIds.add(refId);
+      } else {
+        _bookmarkedRefIds.remove(refId);
       }
     });
+    _storageService.setBookmarked(
+      itemType: BookmarkType.reference,
+      itemId: refId,
+      isBookmarked: nowBookmarked,
+    );
   }
 
   @override

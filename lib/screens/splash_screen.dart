@@ -3,7 +3,9 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import 'package:sourceva/screens/main_shell_screen.dart';
 import 'package:sourceva/screens/onboarding_screen.dart';
+import 'package:sourceva/services/app_storage_service.dart';
 import 'package:sourceva/utils/app_colors.dart';
 import 'package:sourceva/utils/app_constants.dart';
 import 'package:sourceva/utils/responsive.dart';
@@ -15,10 +17,12 @@ class SplashScreen extends StatefulWidget {
     super.key,
     this.duration = AppConstants.splashDuration,
     this.nextScreen,
+    this.storageService,
   });
 
   final Duration duration;
   final Widget? nextScreen;
+  final AppStorageService? storageService;
 
   @override
   State<SplashScreen> createState() => _SplashScreenState();
@@ -26,6 +30,7 @@ class SplashScreen extends StatefulWidget {
 
 class _SplashScreenState extends State<SplashScreen>
     with SingleTickerProviderStateMixin {
+  late final AppStorageService _storageService;
   late final AnimationController _controller;
   late final Animation<double> _logoFade;
   late final Animation<double> _logoScale;
@@ -38,10 +43,13 @@ class _SplashScreenState extends State<SplashScreen>
   late final Animation<double> _progress;
 
   Timer? _navigationTimer;
+  bool _onboardingCompleted = false;
 
   @override
   void initState() {
     super.initState();
+    _storageService = widget.storageService ?? AppStorageService();
+    _checkOnboardingStatus();
 
     _controller = AnimationController(
       vsync: this,
@@ -105,12 +113,23 @@ class _SplashScreenState extends State<SplashScreen>
     _navigationTimer = Timer(widget.duration, _navigateToNext);
   }
 
+  Future<void> _checkOnboardingStatus() async {
+    final completed = await _storageService.isOnboardingCompleted();
+    if (!mounted) {
+      return;
+    }
+    _onboardingCompleted = completed;
+  }
+
   void _navigateToNext() {
     if (!mounted) {
       return;
     }
 
-    final destination = widget.nextScreen ?? const OnboardingScreen();
+    final destination = widget.nextScreen ??
+        (_onboardingCompleted
+            ? const MainShellScreen()
+            : const OnboardingScreen());
     Navigator.of(context).pushReplacement(
       PageRouteBuilder<void>(
         pageBuilder: (_, __, ___) => destination,

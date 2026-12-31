@@ -18,8 +18,10 @@ import 'package:sourceva/screens/quiz_screen.dart';
 import 'package:sourceva/screens/reference_materials_screen.dart';
 import 'package:sourceva/screens/search_screen.dart';
 import 'package:sourceva/screens/source_verification_guide_screen.dart';
+import 'package:sourceva/screens/splash_screen.dart';
 import 'package:sourceva/screens/topic_detail_screen.dart';
 import 'package:sourceva/screens/verification_checklist_screen.dart';
+import 'package:sourceva/services/app_storage_service.dart';
 import 'package:sourceva/services/local_search_service.dart';
 import 'package:sourceva/utils/app_colors.dart';
 import 'package:sourceva/utils/app_constants.dart';
@@ -669,5 +671,52 @@ void main() {
     await tester.tap(find.widgetWithText(FilledButton, 'Reset Progress'));
     await tester.pumpAndSettle();
     expect(didReset, isTrue);
+  });
+
+  test('AppStorageService tracks onboarding, progress, bookmarks, and reset', () async {
+    final storage = AppStorageService();
+
+    expect(await storage.isOnboardingCompleted(), isFalse);
+    await storage.setOnboardingCompleted(true);
+    expect(await storage.isOnboardingCompleted(), isTrue);
+
+    final initial = await storage.loadLearningState();
+    expect(initial.completedTopicIds, isNotEmpty);
+    expect(initial.bookmarkedTopicIds, isNotEmpty);
+    expect(initial.bookmarkedRefIds, isNotEmpty);
+
+    await storage.setTopicCompleted('topic-misinformation', true);
+    await storage.setBookmarked(
+      itemType: BookmarkType.topic,
+      itemId: 'topic-misinformation',
+      isBookmarked: true,
+    );
+    final updated = await storage.loadLearningState();
+    expect(updated.completedTopicIds, contains('topic-misinformation'));
+    expect(updated.bookmarkedTopicIds, contains('topic-misinformation'));
+
+    await storage.resetLearningAndBookmarks();
+    final afterReset = await storage.loadLearningState();
+    expect(afterReset.completedTopicIds, isEmpty);
+    expect(afterReset.bookmarkedTopicIds, isEmpty);
+    expect(afterReset.bookmarkedRefIds, isEmpty);
+  });
+
+  testWidgets('SplashScreen skips onboarding when already completed', (
+    WidgetTester tester,
+  ) async {
+    final storage = AppStorageService();
+    await storage.setOnboardingCompleted(true);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.lightTheme,
+        home: SplashScreen(storageService: storage),
+      ),
+    );
+    await tester.pump(AppConstants.splashDuration);
+    await tester.pumpAndSettle();
+
+    expect(find.byType(MainShellScreen), findsOneWidget);
   });
 }

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:sourceva/data/onboarding_data.dart';
 import 'package:sourceva/models/onboarding_slide.dart';
 import 'package:sourceva/screens/main_shell_screen.dart';
+import 'package:sourceva/services/app_storage_service.dart';
 import 'package:sourceva/utils/app_colors.dart';
 import 'package:sourceva/utils/app_constants.dart';
 import 'package:sourceva/utils/responsive.dart';
@@ -14,9 +15,11 @@ class OnboardingScreen extends StatefulWidget {
   const OnboardingScreen({
     super.key,
     this.nextScreen,
+    this.storageService,
   });
 
   final Widget? nextScreen;
+  final AppStorageService? storageService;
 
   @override
   State<OnboardingScreen> createState() => _OnboardingScreenState();
@@ -45,6 +48,9 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     if (!mounted) {
       return;
     }
+
+    final storage = widget.storageService ?? AppStorageService();
+    storage.setOnboardingCompleted(true);
 
     final destination = widget.nextScreen ?? const MainShellScreen();
     Navigator.of(context).pushReplacement(
