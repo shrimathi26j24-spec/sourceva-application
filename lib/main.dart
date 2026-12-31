@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import 'package:sourceva/screens/home_screen.dart';
+import 'package:sourceva/screens/splash_screen.dart';
 import 'package:sourceva/utils/app_constants.dart';
 import 'package:sourceva/utils/app_theme.dart';
 
@@ -19,7 +19,7 @@ class SourcevaApp extends StatelessWidget {
       debugShowCheckedModeBanner: false,
       theme: AppTheme.lightTheme,
       darkTheme: AppTheme.darkTheme,
-      home: const HomeScreen(),
+      home: const SplashScreen(),
     );
   }
 }

@@ -5,36 +5,24 @@ import 'package:sourceva/utils/app_constants.dart';
 import 'package:sourceva/utils/responsive.dart';
 import 'package:sourceva/widgets/app_status_card.dart';
 import 'package:sourceva/widgets/responsive_layout.dart';
+import 'package:sourceva/widgets/sourceva_logo.dart';
 
 class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
     final textTheme = Theme.of(context).textTheme;
     final spacing = Responsive.cardSpacing(context);
     final screenSize = Responsive.sizeOf(context);
 
     return Scaffold(
       appBar: AppBar(
-        title: Row(
+        title: const Row(
           children: [
-            Container(
-              width: 36,
-              height: 36,
-              decoration: BoxDecoration(
-                color: colorScheme.primary,
-                borderRadius: BorderRadius.circular(11),
-              ),
-              child: Icon(
-                Icons.eco_rounded,
-                color: colorScheme.onPrimary,
-                size: 20,
-              ),
-            ),
-            const SizedBox(width: 10),
-            const Text(AppConstants.appName),
+            SourcevaLogo(size: 36),
+            SizedBox(width: 10),
+            Text(AppConstants.appName),
           ],
         ),
       ),
