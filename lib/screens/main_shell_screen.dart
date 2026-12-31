@@ -2,11 +2,13 @@ import 'package:flutter/material.dart';
 
 import 'package:sourceva/data/dashboard_data.dart';
 import 'package:sourceva/data/navigation_data.dart';
+import 'package:sourceva/models/quiz_attempt.dart';
 import 'package:sourceva/screens/home_screen.dart';
 import 'package:sourceva/screens/learn_screen.dart';
 import 'package:sourceva/screens/profile_screen.dart';
 import 'package:sourceva/screens/quiz_screen.dart';
 import 'package:sourceva/screens/references_screen.dart';
+import 'package:sourceva/services/quiz_progress_service.dart';
 
 /// Main app shell hosting five persistent bottom navigation tabs.
 class MainShellScreen extends StatefulWidget {
@@ -22,7 +24,7 @@ class MainShellScreen extends StatefulWidget {
 }
 
 class _MainShellScreenState extends State<MainShellScreen> {
-  late int _currentIndex;
+  final QuizProgressService _quizProgressService = QuizProgressService();
   final Set<String> _completedTopicIds = {
     ...DashboardData.initialCompletedTopicIds,
   };
@@ -31,10 +33,30 @@ class _MainShellScreenState extends State<MainShellScreen> {
   };
   final Set<String> _bookmarkedRefIds = {'ref-source-checklist'};
 
+  late int _currentIndex;
+  QuizProgressStats _quizStats = QuizProgressStats.empty;
+
   @override
   void initState() {
     super.initState();
     _currentIndex = widget.initialIndex;
+    _loadQuizStats();
+  }
+
+  Future<void> _loadQuizStats() async {
+    final stats = await _quizProgressService.loadStats();
+    if (!mounted) {
+      return;
+    }
+    setState(() {
+      _quizStats = stats;
+    });
+  }
+
+  void _handleQuizProgressUpdated(QuizProgressStats stats) {
+    setState(() {
+      _quizStats = stats;
+    });
   }
 
   void _selectTab(int index) {
@@ -98,6 +120,8 @@ class _MainShellScreenState extends State<MainShellScreen> {
             onToggleTopicBookmark: _toggleTopicBookmark,
           ),
           QuizScreen(
+            progressService: _quizProgressService,
+            onProgressUpdated: _handleQuizProgressUpdated,
             onGoHome: () => _selectTab(NavTab.home),
           ),
           ReferencesScreen(
@@ -107,6 +131,7 @@ class _MainShellScreenState extends State<MainShellScreen> {
           ProfileScreen(
             completedCount: _completedTopicIds.length,
             bookmarkCount: _bookmarkedRefIds.length + _bookmarkedTopicIds.length,
+            quizStats: _quizStats,
           ),
         ],
       ),

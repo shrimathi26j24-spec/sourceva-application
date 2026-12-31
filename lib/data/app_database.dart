@@ -10,6 +10,7 @@ class AppDatabase {
   static const String sourceItemsTable = 'source_items';
   static const String checklistTable = 'verification_checklist';
   static const String checklistMetaTable = 'verification_meta';
+  static const String quizAttemptsTable = 'quiz_attempts';
 
   Database? _database;
 
@@ -43,11 +44,15 @@ class AppDatabase {
       )
     ''');
     await _createChecklistTables(db);
+    await _createQuizAttemptsTable(db);
   }
 
   Future<void> _onUpgrade(Database db, int oldVersion, int newVersion) async {
     if (oldVersion < 2) {
       await _createChecklistTables(db);
+    }
+    if (oldVersion < 3) {
+      await _createQuizAttemptsTable(db);
     }
   }
 
@@ -63,6 +68,19 @@ class AppDatabase {
       CREATE TABLE IF NOT EXISTS $checklistMetaTable (
         meta_key TEXT PRIMARY KEY,
         meta_value TEXT NOT NULL
+      )
+    ''');
+  }
+
+  Future<void> _createQuizAttemptsTable(Database db) async {
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS $quizAttemptsTable (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        category TEXT NOT NULL,
+        total_questions INTEGER NOT NULL,
+        correct_answers INTEGER NOT NULL,
+        score_percent REAL NOT NULL,
+        completed_at TEXT NOT NULL
       )
     ''');
   }

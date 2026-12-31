@@ -1,11 +1,13 @@
 import 'package:flutter/material.dart';
 
 import 'package:sourceva/data/dashboard_data.dart';
+import 'package:sourceva/models/quiz_attempt.dart';
 import 'package:sourceva/utils/app_colors.dart';
 import 'package:sourceva/utils/app_constants.dart';
 import 'package:sourceva/utils/responsive.dart';
 import 'package:sourceva/widgets/app_status_card.dart';
 import 'package:sourceva/widgets/dashboard_cards.dart';
+import 'package:sourceva/widgets/quiz_progress_card.dart';
 import 'package:sourceva/widgets/responsive_layout.dart';
 import 'package:sourceva/widgets/sourceva_logo.dart';
 
@@ -15,10 +17,12 @@ class ProfileScreen extends StatelessWidget {
     super.key,
     required this.completedCount,
     required this.bookmarkCount,
+    this.quizStats = QuizProgressStats.empty,
   });
 
   final int completedCount;
   final int bookmarkCount;
+  final QuizProgressStats quizStats;
 
   @override
   Widget build(BuildContext context) {
@@ -81,6 +85,8 @@ class ProfileScreen extends StatelessWidget {
                   completedCount: completedCount,
                   totalCount: DashboardData.featuredTopics.length,
                 ),
+                SizedBox(height: spacing + 4),
+                QuizProgressCard(stats: quizStats),
                 SizedBox(height: spacing + 4),
                 Text(
                   'Activity Summary',

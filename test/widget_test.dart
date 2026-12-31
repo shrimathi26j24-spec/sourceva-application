@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:sourceva/data/dashboard_data.dart';
 import 'package:sourceva/data/quiz_bank_data.dart';
 import 'package:sourceva/main.dart';
+import 'package:sourceva/models/quiz_attempt.dart';
 import 'package:sourceva/screens/gov_info_guide_screen.dart';
 import 'package:sourceva/screens/home_screen.dart';
 import 'package:sourceva/screens/main_shell_screen.dart';
@@ -19,6 +20,7 @@ import 'package:sourceva/utils/app_colors.dart';
 import 'package:sourceva/utils/app_constants.dart';
 import 'package:sourceva/utils/app_theme.dart';
 import 'package:sourceva/widgets/onboarding_page_indicator.dart';
+import 'package:sourceva/widgets/quiz_progress_card.dart';
 import 'package:sourceva/widgets/quiz_results_view.dart';
 import 'package:sourceva/widgets/sourceva_logo.dart';
 
@@ -454,5 +456,72 @@ void main() {
     await tester.ensureVisible(find.text('Back to Home'));
     await tester.tap(find.text('Back to Home'));
     expect(wentHome, isTrue);
+  });
+
+  test('QuizProgressStats calculates averages and performance accurately', () {
+    final empty = QuizProgressStats.fromAttempts(const []);
+    expect(empty.completedQuizzes, 0);
+    expect(empty.averageScorePercent, 0);
+    expect(empty.performanceLevel, 'Not started');
+
+    final stats = QuizProgressStats.fromAttempts([
+      QuizAttempt.fromCounts(
+        category: 'All Categories',
+        totalQuestions: 10,
+        correctAnswers: 9,
+      ),
+      QuizAttempt.fromCounts(
+        category: 'Misinformation',
+        totalQuestions: 4,
+        correctAnswers: 3,
+      ),
+      QuizAttempt.fromCounts(
+        category: 'Public Services',
+        totalQuestions: 4,
+        correctAnswers: 2,
+      ),
+    ]);
+
+    expect(stats.completedQuizzes, 3);
+    expect(stats.totalQuestionsAnswered, 18);
+    expect(stats.totalCorrectAnswers, 14);
+    // (90 + 75 + 50) / 3 = 71.67 -> 72
+    expect(stats.averageScorePercent, 72);
+    expect(stats.bestScorePercent, 90);
+    expect(stats.performanceLevel, 'Developing');
+    expect(stats.recentAttempts.length, 3);
+  });
+
+  testWidgets('QuizProgressCard renders completed quizzes and averages', (
+    WidgetTester tester,
+  ) async {
+    final stats = QuizProgressStats.fromAttempts([
+      QuizAttempt.fromCounts(
+        category: 'Source Verification',
+        totalQuestions: 4,
+        correctAnswers: 4,
+        completedAt: DateTime(2026, 12, 31),
+      ),
+      QuizAttempt.fromCounts(
+        category: 'Public Services',
+        totalQuestions: 4,
+        correctAnswers: 3,
+        completedAt: DateTime(2026, 12, 30),
+      ),
+    ]);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.lightTheme,
+        home: Scaffold(body: QuizProgressCard(stats: stats)),
+      ),
+    );
+
+    expect(find.text('Quiz Performance'), findsOneWidget);
+    expect(find.text('Strong'), findsOneWidget);
+    expect(find.text('2'), findsOneWidget);
+    expect(find.text('88%'), findsOneWidget);
+    expect(find.text('100%'), findsOneWidget);
+    expect(find.text('Source Verification'), findsOneWidget);
   });
 }

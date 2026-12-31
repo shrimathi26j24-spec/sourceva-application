@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 
 import 'package:sourceva/data/navigation_data.dart';
 import 'package:sourceva/data/quiz_bank_data.dart';
+import 'package:sourceva/models/quiz_attempt.dart';
+import 'package:sourceva/services/quiz_progress_service.dart';
 import 'package:sourceva/utils/app_colors.dart';
 import 'package:sourceva/widgets/quiz_results_view.dart';
 import 'package:sourceva/widgets/responsive_layout.dart';
@@ -15,11 +17,15 @@ class QuizScreen extends StatefulWidget {
     this.randomize = true,
     this.initialCategory = QuizBankData.allCategories,
     this.onGoHome,
+    this.progressService,
+    this.onProgressUpdated,
   });
 
   final bool randomize;
   final String initialCategory;
   final VoidCallback? onGoHome;
+  final QuizProgressService? progressService;
+  final ValueChanged<QuizProgressStats>? onProgressUpdated;
 
   @override
   State<QuizScreen> createState() => _QuizScreenState();
@@ -30,6 +36,7 @@ class _QuizScreenState extends State<QuizScreen> {
 
   final Map<int, bool> _results = {};
 
+  late final QuizProgressService _progressService;
   late List<QuizQuestionItem> _questions;
   late bool _randomize;
   late String _selectedCategory;
@@ -39,12 +46,14 @@ class _QuizScreenState extends State<QuizScreen> {
   bool _isSubmitted = false;
   int _score = 0;
   bool _isFinished = false;
+  bool _attemptSaved = false;
 
   QuizQuestionItem get _currentQuestion => _questions[_currentIndex];
 
   @override
   void initState() {
     super.initState();
+    _progressService = widget.progressService ?? QuizProgressService();
     _randomize = widget.randomize;
     _selectedCategory = widget.initialCategory;
     _questions = QuizBankData.buildQuiz(
@@ -89,7 +98,24 @@ class _QuizScreenState extends State<QuizScreen> {
       setState(() {
         _isFinished = true;
       });
+      if (!_attemptSaved) {
+        _attemptSaved = true;
+        _recordAttempt();
+      }
     }
+  }
+
+  Future<void> _recordAttempt() async {
+    final attempt = QuizAttempt.fromCounts(
+      category: _selectedCategory,
+      totalQuestions: _questions.length,
+      correctAnswers: _score,
+    );
+    final updatedStats = await _progressService.recordAttempt(attempt);
+    if (!mounted) {
+      return;
+    }
+    widget.onProgressUpdated?.call(updatedStats);
   }
 
   void _restartQuiz({bool? randomize, String? category}) {
@@ -108,6 +134,7 @@ class _QuizScreenState extends State<QuizScreen> {
       _isSubmitted = false;
       _score = 0;
       _isFinished = false;
+      _attemptSaved = false;
     });
   }
 
