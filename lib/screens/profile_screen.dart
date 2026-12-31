@@ -590,6 +590,13 @@ class ProfileScreen extends StatelessWidget {
                           'SQLite v${AppConstants.databaseVersion} (${AppConstants.databaseName})',
                       icon: Icons.storage_rounded,
                     ),
+                    AppStatusCard(
+                      label: 'Offline Mode',
+                      value: 'Ready Offline',
+                      subtitle:
+                          'Lessons, quizzes, search, bookmarks & progress work offline; links open when online.',
+                      icon: Icons.offline_pin_rounded,
+                    ),
                   ],
                 ),
               ],

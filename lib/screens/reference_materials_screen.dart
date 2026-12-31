@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import 'package:sourceva/data/reference_materials_data.dart';
+import 'package:sourceva/services/external_link_service.dart';
 import 'package:sourceva/utils/app_colors.dart';
 import 'package:sourceva/utils/responsive.dart';
 import 'package:sourceva/widgets/responsive_layout.dart';
@@ -18,6 +19,7 @@ class ReferenceMaterialsScreen extends StatefulWidget {
 
 class _ReferenceMaterialsScreenState extends State<ReferenceMaterialsScreen> {
   final TextEditingController _searchController = TextEditingController();
+  final ExternalLinkService _linkService = const ExternalLinkService();
   String _selectedSection = 'All';
   String _query = '';
 
@@ -369,7 +371,7 @@ class _ReferenceMaterialsScreenState extends State<ReferenceMaterialsScreen> {
                           const SizedBox(width: 8),
                           Expanded(
                             child: Text(
-                              'Copy any official URL below and open it directly in your browser. Always double-check the address bar before signing in.',
+                              'Tap Open Link to launch an official portal when online. If offline, the URL is automatically copied so you can open it later. All definitions, guides, and FAQs work offline.',
                               style: textTheme.bodySmall?.copyWith(
                                 color: colorScheme.onSurface,
                               ),
@@ -387,6 +389,8 @@ class _ReferenceMaterialsScreenState extends State<ReferenceMaterialsScreen> {
                         _OfficialLinkCard(
                           entry: link,
                           onCopy: () => _copyUrl(link.url),
+                          onOpen: () =>
+                              _linkService.openWithFeedback(context, link.url),
                         ),
                     ],
                   ),
@@ -488,10 +492,12 @@ class _OfficialLinkCard extends StatelessWidget {
   const _OfficialLinkCard({
     required this.entry,
     required this.onCopy,
+    required this.onOpen,
   });
 
   final OfficialLinkEntry entry;
   final VoidCallback onCopy;
+  final VoidCallback onOpen;
 
   @override
   Widget build(BuildContext context) {
@@ -579,6 +585,24 @@ class _OfficialLinkCard extends StatelessWidget {
                   fontWeight: FontWeight.w600,
                 ),
               ),
+            ),
+            const SizedBox(height: 10),
+            Row(
+              children: [
+                Expanded(
+                  child: FilledButton.tonalIcon(
+                    onPressed: onOpen,
+                    icon: const Icon(Icons.open_in_new_rounded, size: 17),
+                    label: const Text('Open Link'),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                OutlinedButton.icon(
+                  onPressed: onCopy,
+                  icon: const Icon(Icons.copy_rounded, size: 16),
+                  label: const Text('Copy'),
+                ),
+              ],
             ),
           ],
         ),

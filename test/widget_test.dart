@@ -23,6 +23,7 @@ import 'package:sourceva/screens/splash_screen.dart';
 import 'package:sourceva/screens/topic_detail_screen.dart';
 import 'package:sourceva/screens/verification_checklist_screen.dart';
 import 'package:sourceva/services/app_storage_service.dart';
+import 'package:sourceva/services/external_link_service.dart';
 import 'package:sourceva/services/local_search_service.dart';
 import 'package:sourceva/utils/app_colors.dart';
 import 'package:sourceva/utils/app_constants.dart';
@@ -764,5 +765,40 @@ void main() {
     await tester.pumpAndSettle();
     expect(cleared, isTrue);
     expect(find.text('No saved bookmarks yet'), findsOneWidget);
+  });
+
+  test('ExternalLinkService opens when online and copies when offline', () async {
+    Uri? openedUri;
+    String? copiedText;
+
+    final onlineService = ExternalLinkService(
+      connectivityCheck: (_) async => true,
+      urlOpener: (uri) async {
+        openedUri = uri;
+        return true;
+      },
+      clipboardWriter: (text) async {
+        copiedText = text;
+      },
+    );
+
+    final onlineStatus = await onlineService.openUrl('https://data.gov.in');
+    expect(onlineStatus, LinkOpenStatus.opened);
+    expect(openedUri?.host, 'data.gov.in');
+    expect(copiedText, isNull);
+
+    final offlineService = ExternalLinkService(
+      connectivityCheck: (_) async => false,
+      clipboardWriter: (text) async {
+        copiedText = text;
+      },
+    );
+
+    final offlineStatus = await offlineService.openUrl('https://www.india.gov.in');
+    expect(offlineStatus, LinkOpenStatus.offlineCopied);
+    expect(copiedText, 'https://www.india.gov.in');
+
+    final invalidStatus = await onlineService.openUrl('ftp://invalid-scheme');
+    expect(invalidStatus, LinkOpenStatus.invalidUrl);
   });
 }

@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 
 import 'package:sourceva/models/search_result_item.dart';
 import 'package:sourceva/screens/topic_detail_screen.dart';
+import 'package:sourceva/services/external_link_service.dart';
 import 'package:sourceva/services/local_search_service.dart';
 import 'package:sourceva/utils/app_colors.dart';
 import 'package:sourceva/widgets/responsive_layout.dart';
@@ -31,6 +32,7 @@ class SearchScreen extends StatefulWidget {
 
 class _SearchScreenState extends State<SearchScreen> {
   final LocalSearchService _searchService = const LocalSearchService();
+  final ExternalLinkService _linkService = const ExternalLinkService();
   late final TextEditingController _controller;
   late final List<SearchResultItem> _index;
 
@@ -144,24 +146,41 @@ class _SearchScreenState extends State<SearchScreen> {
                     ),
                   ),
                   const SizedBox(height: 12),
-                  FilledButton.icon(
-                    onPressed: () async {
-                      await Clipboard.setData(ClipboardData(text: item.url!));
-                      if (!sheetContext.mounted) {
-                        return;
-                      }
-                      Navigator.of(sheetContext).pop();
-                      if (!mounted) {
-                        return;
-                      }
-                      ScaffoldMessenger.of(context)
-                        ..hideCurrentSnackBar()
-                        ..showSnackBar(
-                          SnackBar(content: Text('Copied ${item.url!}')),
-                        );
-                    },
-                    icon: const Icon(Icons.copy_rounded),
-                    label: const Text('Copy Official URL'),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: FilledButton.icon(
+                          onPressed: () {
+                            Navigator.of(sheetContext).pop();
+                            _linkService.openWithFeedback(context, item.url!);
+                          },
+                          icon: const Icon(Icons.open_in_new_rounded, size: 18),
+                          label: const Text('Open Link'),
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      OutlinedButton.icon(
+                        onPressed: () async {
+                          await Clipboard.setData(
+                            ClipboardData(text: item.url!),
+                          );
+                          if (!sheetContext.mounted) {
+                            return;
+                          }
+                          Navigator.of(sheetContext).pop();
+                          if (!mounted) {
+                            return;
+                          }
+                          ScaffoldMessenger.of(context)
+                            ..hideCurrentSnackBar()
+                            ..showSnackBar(
+                              SnackBar(content: Text('Copied ${item.url!}')),
+                            );
+                        },
+                        icon: const Icon(Icons.copy_rounded, size: 18),
+                        label: const Text('Copy'),
+                      ),
+                    ],
                   ),
                 ] else ...[
                   const SizedBox(height: 16),
