@@ -10,6 +10,7 @@ import 'package:sourceva/screens/onboarding_screen.dart';
 import 'package:sourceva/screens/public_info_guide_screen.dart';
 import 'package:sourceva/screens/source_verification_guide_screen.dart';
 import 'package:sourceva/screens/topic_detail_screen.dart';
+import 'package:sourceva/screens/verification_checklist_screen.dart';
 import 'package:sourceva/utils/app_colors.dart';
 import 'package:sourceva/utils/app_constants.dart';
 import 'package:sourceva/utils/app_theme.dart';
@@ -304,5 +305,29 @@ void main() {
     expect(find.text('Contact Information'), findsOneWidget);
     expect(find.text('Suspicious Websites'), findsOneWidget);
     expect(find.text('Information Comparison'), findsOneWidget);
+  });
+
+  testWidgets('verification checklist toggles items and stays manual-only', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.lightTheme,
+        home: const VerificationChecklistScreen(),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Verification Checklist'), findsOneWidget);
+    expect(
+      find.textContaining('does not automatically scan, verify, or certify'),
+      findsOneWidget,
+    );
+    expect(find.text('0%'), findsOneWidget);
+
+    await tester.tap(find.text('I checked the real domain ending'));
+    await tester.pump();
+    expect(find.text('10%'), findsOneWidget);
+    expect(find.text('Manual review in progress'), findsOneWidget);
   });
 }

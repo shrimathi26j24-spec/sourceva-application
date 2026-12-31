@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'package:sourceva/data/source_verification_guide_data.dart';
+import 'package:sourceva/screens/verification_checklist_screen.dart';
 import 'package:sourceva/utils/app_colors.dart';
 import 'package:sourceva/utils/responsive.dart';
 import 'package:sourceva/widgets/responsive_layout.dart';
@@ -382,6 +383,21 @@ class SourceVerificationGuideScreen extends StatelessWidget {
                         ],
                       ],
                     ),
+                  ),
+                ),
+                const SizedBox(height: 16),
+                SizedBox(
+                  height: 52,
+                  child: FilledButton.icon(
+                    onPressed: () {
+                      Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                          builder: (_) => const VerificationChecklistScreen(),
+                        ),
+                      );
+                    },
+                    icon: const Icon(Icons.checklist_rounded),
+                    label: const Text('Open Interactive Checklist'),
                   ),
                 ),
               ],
