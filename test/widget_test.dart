@@ -8,6 +8,7 @@ import 'package:sourceva/screens/home_screen.dart';
 import 'package:sourceva/screens/main_shell_screen.dart';
 import 'package:sourceva/screens/onboarding_screen.dart';
 import 'package:sourceva/screens/public_info_guide_screen.dart';
+import 'package:sourceva/screens/quiz_screen.dart';
 import 'package:sourceva/screens/source_verification_guide_screen.dart';
 import 'package:sourceva/screens/topic_detail_screen.dart';
 import 'package:sourceva/screens/verification_checklist_screen.dart';
@@ -107,7 +108,7 @@ void main() {
 
     await tester.tap(find.text('Quiz'));
     await tester.pumpAndSettle();
-    expect(find.text('Question 1 of 3'), findsOneWidget);
+    expect(find.text('Question 1 of 8'), findsOneWidget);
 
     await tester.tap(find.text('References'));
     await tester.pumpAndSettle();
@@ -141,7 +142,7 @@ void main() {
     await tester.tap(find.text('Quick Quiz'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Question 1 of 3'), findsOneWidget);
+    expect(find.text('Question 1 of 8'), findsOneWidget);
   });
 
   test('configures 8 learning categories with matching topics', () {
@@ -329,5 +330,35 @@ void main() {
     await tester.pump();
     expect(find.text('10%'), findsOneWidget);
     expect(find.text('Manual review in progress'), findsOneWidget);
+  });
+
+  testWidgets('MCQ quiz supports four options, submit, feedback, and next', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.lightTheme,
+        home: const QuizScreen(),
+      ),
+    );
+
+    expect(find.text('Question 1 of 8'), findsOneWidget);
+    expect(find.text('A'), findsOneWidget);
+    expect(find.text('B'), findsOneWidget);
+    expect(find.text('C'), findsOneWidget);
+    expect(find.text('D'), findsOneWidget);
+    expect(find.text('Submit Answer'), findsOneWidget);
+
+    await tester.tap(find.text('The original official report or primary dataset'));
+    await tester.pump();
+    await tester.tap(find.text('Submit Answer'));
+    await tester.pump();
+
+    expect(find.text('Correct Answer!'), findsOneWidget);
+    expect(find.text('Next Question'), findsOneWidget);
+
+    await tester.tap(find.text('Next Question'));
+    await tester.pump();
+    expect(find.text('Question 2 of 8'), findsOneWidget);
   });
 }

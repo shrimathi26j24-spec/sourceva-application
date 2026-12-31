@@ -4,7 +4,8 @@ import 'package:sourceva/data/navigation_data.dart';
 import 'package:sourceva/utils/app_colors.dart';
 import 'package:sourceva/widgets/responsive_layout.dart';
 
-/// Interactive quiz tab testing public-information and source-check skills.
+/// Interactive 4-option MCQ quiz with question numbers, progress bar,
+/// explicit answer submission, feedback banner, and next-question flow.
 class QuizScreen extends StatefulWidget {
   const QuizScreen({super.key});
 
@@ -13,23 +14,39 @@ class QuizScreen extends StatefulWidget {
 }
 
 class _QuizScreenState extends State<QuizScreen> {
+  static const List<String> _optionLabels = ['A', 'B', 'C', 'D'];
+
   final List<QuizQuestionItem> _questions = NavigationData.starterQuiz;
+  final Map<int, bool> _results = {};
 
   int _currentIndex = 0;
   int? _selectedOption;
+  bool _isSubmitted = false;
   int _score = 0;
   bool _isFinished = false;
 
   QuizQuestionItem get _currentQuestion => _questions[_currentIndex];
 
   void _selectOption(int index) {
-    if (_selectedOption != null) {
+    if (_isSubmitted) {
       return;
     }
 
     setState(() {
       _selectedOption = index;
-      if (index == _currentQuestion.correctIndex) {
+    });
+  }
+
+  void _submitAnswer() {
+    if (_selectedOption == null || _isSubmitted) {
+      return;
+    }
+
+    final isCorrect = _selectedOption == _currentQuestion.correctIndex;
+    setState(() {
+      _isSubmitted = true;
+      _results[_currentIndex] = isCorrect;
+      if (isCorrect) {
         _score++;
       }
     });
@@ -40,6 +57,7 @@ class _QuizScreenState extends State<QuizScreen> {
       setState(() {
         _currentIndex++;
         _selectedOption = null;
+        _isSubmitted = false;
       });
     } else {
       setState(() {
@@ -50,8 +68,10 @@ class _QuizScreenState extends State<QuizScreen> {
 
   void _restartQuiz() {
     setState(() {
+      _results.clear();
       _currentIndex = 0;
       _selectedOption = null;
+      _isSubmitted = false;
       _score = 0;
       _isFinished = false;
     });
@@ -66,7 +86,7 @@ class _QuizScreenState extends State<QuizScreen> {
       body: SafeArea(
         child: SingleChildScrollView(
           child: ResponsiveContainer(
-            maxWidth: 720,
+            maxWidth: 740,
             child: _isFinished ? _buildSummary(context) : _buildQuestion(context),
           ),
         ),
@@ -77,28 +97,46 @@ class _QuizScreenState extends State<QuizScreen> {
   Widget _buildQuestion(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
     final textTheme = Theme.of(context).textTheme;
-    final hasAnswered = _selectedOption != null;
-    final progress = (_currentIndex + 1) / _questions.length;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final progress = (_isSubmitted ? _currentIndex + 1 : _currentIndex) /
+        _questions.length;
+    final isLastQuestion = _currentIndex == _questions.length - 1;
+    final isCorrect = _isSubmitted &&
+        _selectedOption == _currentQuestion.correctIndex;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        // Question number + Score header
         Row(
           children: [
             Text(
               'Question ${_currentIndex + 1} of ${_questions.length}',
-              style: textTheme.labelLarge?.copyWith(color: colorScheme.primary),
+              style: textTheme.titleSmall?.copyWith(
+                color: colorScheme.primary,
+                fontWeight: FontWeight.w700,
+              ),
             ),
             const Spacer(),
-            Text(
-              'Score: $_score',
-              style: textTheme.labelLarge?.copyWith(
-                color: colorScheme.onSurfaceVariant,
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+              decoration: BoxDecoration(
+                color: colorScheme.primaryContainer,
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Text(
+                'Score: $_score/${_results.length}',
+                style: textTheme.labelMedium?.copyWith(
+                  color: colorScheme.onPrimaryContainer,
+                  fontWeight: FontWeight.w700,
+                ),
               ),
             ),
           ],
         ),
         const SizedBox(height: 10),
+
+        // Progress bar
         ClipRRect(
           borderRadius: BorderRadius.circular(8),
           child: LinearProgressIndicator(
@@ -108,71 +146,188 @@ class _QuizScreenState extends State<QuizScreen> {
             valueColor: AlwaysStoppedAnimation<Color>(colorScheme.primary),
           ),
         ),
-        const SizedBox(height: 20),
+        const SizedBox(height: 14),
+
+        // Numbered question step pills
+        SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: Row(
+            children: List.generate(_questions.length, (index) {
+              final result = _results[index];
+              final isCurrent = index == _currentIndex;
+
+              Color pillBg = colorScheme.surface;
+              Color pillFg = colorScheme.onSurfaceVariant;
+              Color borderColor = colorScheme.outlineVariant;
+
+              if (result == true) {
+                pillBg = isDark ? AppColors.darkContainer : AppColors.lightGreen;
+                pillFg = isDark ? AppColors.paleGreen : AppColors.darkGreen;
+                borderColor = AppColors.success;
+              } else if (result == false) {
+                pillBg = colorScheme.error.withValues(alpha: 0.14);
+                pillFg = colorScheme.error;
+                borderColor = colorScheme.error;
+              } else if (isCurrent) {
+                pillBg = colorScheme.primary;
+                pillFg = colorScheme.onPrimary;
+                borderColor = colorScheme.primary;
+              }
+
+              return Container(
+                width: 32,
+                height: 32,
+                margin: const EdgeInsets.only(right: 8),
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: pillBg,
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(color: borderColor),
+                ),
+                child: Text(
+                  '${index + 1}',
+                  style: textTheme.labelMedium?.copyWith(
+                    color: pillFg,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              );
+            }),
+          ),
+        ),
+        const SizedBox(height: 16),
+
+        // Question card
         Card(
           child: Padding(
             padding: const EdgeInsets.all(20),
-            child: Text(
-              _currentQuestion.question,
-              style: textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 4,
+                  ),
+                  decoration: BoxDecoration(
+                    color: colorScheme.primaryContainer,
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: Text(
+                    _currentQuestion.category,
+                    style: textTheme.labelSmall?.copyWith(
+                      color: colorScheme.onPrimaryContainer,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                Text(
+                  _currentQuestion.question,
+                  style: textTheme.titleLarge?.copyWith(
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ],
             ),
           ),
         ),
         const SizedBox(height: 16),
+
+        // Four MCQ options (A–D)
         for (var i = 0; i < _currentQuestion.options.length; i++) ...[
           _OptionTile(
+            optionCode: i < _optionLabels.length ? _optionLabels[i] : '${i + 1}',
             label: _currentQuestion.options[i],
             isSelected: _selectedOption == i,
             isCorrect: i == _currentQuestion.correctIndex,
-            revealAnswer: hasAnswered,
+            revealAnswer: _isSubmitted,
             onTap: () => _selectOption(i),
           ),
           const SizedBox(height: 10),
         ],
-        if (hasAnswered) ...[
-          const SizedBox(height: 8),
+
+        // Feedback banner after submission
+        if (_isSubmitted) ...[
+          const SizedBox(height: 6),
           Card(
-            color: colorScheme.primaryContainer.withValues(alpha: 0.65),
+            color: isCorrect
+                ? (isDark ? AppColors.darkContainer : AppColors.lightGreen)
+                : colorScheme.error.withValues(alpha: isDark ? 0.2 : 0.08),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(18),
+              side: BorderSide(
+                color: isCorrect ? AppColors.success : colorScheme.error,
+              ),
+            ),
             child: Padding(
               padding: const EdgeInsets.all(16),
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Icon(
-                    _selectedOption == _currentQuestion.correctIndex
+                    isCorrect
                         ? Icons.check_circle_rounded
-                        : Icons.info_rounded,
-                    color: colorScheme.primary,
+                        : Icons.cancel_rounded,
+                    color: isCorrect
+                        ? (isDark ? AppColors.paleGreen : AppColors.success)
+                        : colorScheme.error,
                   ),
                   const SizedBox(width: 10),
                   Expanded(
-                    child: Text(
-                      _currentQuestion.explanation,
-                      style: textTheme.bodyMedium?.copyWith(
-                        color: colorScheme.onSurface,
-                      ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          isCorrect ? 'Correct Answer!' : 'Incorrect Answer',
+                          style: textTheme.titleSmall?.copyWith(
+                            color: isCorrect
+                                ? (isDark
+                                    ? AppColors.paleGreen
+                                    : AppColors.darkGreen)
+                                : colorScheme.error,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          _currentQuestion.explanation,
+                          style: textTheme.bodyMedium?.copyWith(
+                            color: colorScheme.onSurface,
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                 ],
               ),
             ),
           ),
-          const SizedBox(height: 18),
-          FilledButton.icon(
-            onPressed: _nextQuestion,
-            icon: Icon(
-              _currentIndex == _questions.length - 1
-                  ? Icons.flag_rounded
-                  : Icons.arrow_forward_rounded,
-            ),
-            iconAlignment: IconAlignment.end,
-            label: Text(
-              _currentIndex == _questions.length - 1
-                  ? 'View Results'
-                  : 'Next Question',
-            ),
-          ),
         ],
+        const SizedBox(height: 18),
+
+        // Submit Answer or Next Question / View Results button
+        SizedBox(
+          height: 52,
+          child: _isSubmitted
+              ? FilledButton.icon(
+                  onPressed: _nextQuestion,
+                  icon: Icon(
+                    isLastQuestion
+                        ? Icons.flag_rounded
+                        : Icons.arrow_forward_rounded,
+                  ),
+                  iconAlignment: IconAlignment.end,
+                  label: Text(
+                    isLastQuestion ? 'View Results' : 'Next Question',
+                  ),
+                )
+              : FilledButton.icon(
+                  onPressed: _selectedOption == null ? null : _submitAnswer,
+                  icon: const Icon(Icons.check_rounded),
+                  label: const Text('Submit Answer'),
+                ),
+        ),
       ],
     );
   }
@@ -181,6 +336,11 @@ class _QuizScreenState extends State<QuizScreen> {
     final textTheme = Theme.of(context).textTheme;
     final colorScheme = Theme.of(context).colorScheme;
     final percent = ((_score / _questions.length) * 100).round();
+    final headline = percent >= 80
+        ? 'Great Verification Skills!'
+        : percent >= 50
+            ? 'Good Progress!'
+            : 'Keep Practicing!';
 
     return Card(
       child: Padding(
@@ -188,21 +348,22 @@ class _QuizScreenState extends State<QuizScreen> {
         child: Column(
           children: [
             Container(
-              width: 72,
-              height: 72,
+              width: 76,
+              height: 76,
               decoration: BoxDecoration(
                 color: colorScheme.primaryContainer,
-                borderRadius: BorderRadius.circular(22),
+                borderRadius: BorderRadius.circular(24),
               ),
               child: Icon(
                 Icons.emoji_events_rounded,
-                size: 38,
+                size: 40,
                 color: colorScheme.onPrimaryContainer,
               ),
             ),
             const SizedBox(height: 16),
             Text(
-              'Quiz Complete!',
+              headline,
+              textAlign: TextAlign.center,
               style: textTheme.headlineSmall?.copyWith(
                 fontWeight: FontWeight.w700,
               ),
@@ -213,9 +374,21 @@ class _QuizScreenState extends State<QuizScreen> {
               textAlign: TextAlign.center,
               style: textTheme.bodyLarge,
             ),
-            const SizedBox(height: 22),
+            const SizedBox(height: 18),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(8),
+              child: LinearProgressIndicator(
+                value: _score / _questions.length,
+                minHeight: 10,
+                backgroundColor:
+                    colorScheme.primaryContainer.withValues(alpha: 0.55),
+                valueColor: AlwaysStoppedAnimation<Color>(colorScheme.primary),
+              ),
+            ),
+            const SizedBox(height: 24),
             SizedBox(
               width: double.infinity,
+              height: 52,
               child: FilledButton.icon(
                 onPressed: _restartQuiz,
                 icon: const Icon(Icons.replay_rounded),
@@ -231,6 +404,7 @@ class _QuizScreenState extends State<QuizScreen> {
 
 class _OptionTile extends StatelessWidget {
   const _OptionTile({
+    required this.optionCode,
     required this.label,
     required this.isSelected,
     required this.isCorrect,
@@ -238,6 +412,7 @@ class _OptionTile extends StatelessWidget {
     required this.onTap,
   });
 
+  final String optionCode;
   final String label;
   final bool isSelected;
   final bool isCorrect;
@@ -248,43 +423,77 @@ class _OptionTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
     final textTheme = Theme.of(context).textTheme;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
 
     Color backgroundColor = colorScheme.surface;
     Color borderColor = colorScheme.outlineVariant;
-    IconData leadingIcon = Icons.radio_button_unchecked_rounded;
-    Color iconColor = colorScheme.outline;
+    Color badgeBg = colorScheme.primaryContainer;
+    Color badgeFg = colorScheme.onPrimaryContainer;
+    Widget? trailing;
 
     if (revealAnswer) {
-      final isDark = Theme.of(context).brightness == Brightness.dark;
       if (isCorrect) {
         backgroundColor = isDark
             ? AppColors.darkContainer
-            : AppColors.lightGreen.withValues(alpha: 0.7);
+            : AppColors.lightGreen.withValues(alpha: 0.72);
         borderColor = AppColors.success;
-        leadingIcon = Icons.check_circle_rounded;
-        iconColor = isDark ? AppColors.paleGreen : AppColors.success;
+        badgeBg = AppColors.success;
+        badgeFg = AppColors.white;
+        trailing = Icon(
+          Icons.check_circle_rounded,
+          color: isDark ? AppColors.paleGreen : AppColors.success,
+          size: 22,
+        );
       } else if (isSelected) {
         backgroundColor = colorScheme.error.withValues(alpha: 0.1);
         borderColor = colorScheme.error;
-        leadingIcon = Icons.cancel_rounded;
-        iconColor = colorScheme.error;
+        badgeBg = colorScheme.error;
+        badgeFg = colorScheme.onError;
+        trailing = Icon(
+          Icons.cancel_rounded,
+          color: colorScheme.error,
+          size: 22,
+        );
       }
+    } else if (isSelected) {
+      backgroundColor = colorScheme.primaryContainer.withValues(alpha: 0.55);
+      borderColor = colorScheme.primary;
+      badgeBg = colorScheme.primary;
+      badgeFg = colorScheme.onPrimary;
     }
 
     return Material(
       color: backgroundColor,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(16),
-        side: BorderSide(color: borderColor, width: isSelected || (revealAnswer && isCorrect) ? 1.5 : 1),
+        side: BorderSide(
+          color: borderColor,
+          width: isSelected || (revealAnswer && isCorrect) ? 1.6 : 1,
+        ),
       ),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: revealAnswer ? null : onTap,
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
           child: Row(
             children: [
-              Icon(leadingIcon, color: iconColor, size: 22),
+              Container(
+                width: 32,
+                height: 32,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: badgeBg,
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Text(
+                  optionCode,
+                  style: textTheme.labelLarge?.copyWith(
+                    color: badgeFg,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
               const SizedBox(width: 12),
               Expanded(
                 child: Text(
@@ -295,6 +504,10 @@ class _OptionTile extends StatelessWidget {
                   ),
                 ),
               ),
+              if (trailing != null) ...[
+                const SizedBox(width: 8),
+                trailing,
+              ],
             ],
           ),
         ),

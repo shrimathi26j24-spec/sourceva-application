@@ -278,7 +278,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       child: ShortcutActionCard(
                         title: 'Quick Quiz',
                         subtitle: 'Test verification skills',
-                        badgeText: '10 Qs',
+                        badgeText: '${NavigationData.starterQuiz.length} Qs',
                         icon: Icons.quiz_rounded,
                         isPrimary: true,
                         onTap: () {
