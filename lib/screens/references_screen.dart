@@ -8,6 +8,7 @@ import 'package:sourceva/screens/reference_materials_screen.dart';
 import 'package:sourceva/screens/search_screen.dart';
 import 'package:sourceva/screens/source_verification_guide_screen.dart';
 import 'package:sourceva/screens/verification_checklist_screen.dart';
+import 'package:sourceva/services/checklist_service.dart';
 import 'package:sourceva/utils/app_colors.dart';
 import 'package:sourceva/utils/responsive.dart';
 import 'package:sourceva/widgets/responsive_layout.dart';
@@ -23,6 +24,7 @@ class ReferencesScreen extends StatefulWidget {
     this.onToggleTopicCompleted,
     this.onToggleTopicBookmark,
     this.onClearAllBookmarks,
+    this.checklistService,
   });
 
   final Set<String> bookmarkedIds;
@@ -32,6 +34,7 @@ class ReferencesScreen extends StatefulWidget {
   final ValueChanged<String>? onToggleTopicCompleted;
   final ValueChanged<String>? onToggleTopicBookmark;
   final Future<void> Function()? onClearAllBookmarks;
+  final ChecklistService? checklistService;
 
   @override
   State<ReferencesScreen> createState() => _ReferencesScreenState();
@@ -63,7 +66,7 @@ class _ReferencesScreenState extends State<ReferencesScreen> {
         final textTheme = Theme.of(sheetContext).textTheme;
 
         return SafeArea(
-          child: Padding(
+          child: SingleChildScrollView(
             padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
             child: Column(
               mainAxisSize: MainAxisSize.min,
@@ -110,10 +113,35 @@ class _ReferencesScreenState extends State<ReferencesScreen> {
                       ],
                     ),
                   ),
-                const SizedBox(height: 12),
-                FilledButton(
-                  onPressed: () => Navigator.of(sheetContext).pop(),
-                  child: const Text('Done'),
+                const SizedBox(height: 14),
+                StatefulBuilder(
+                  builder: (context, setSheetState) {
+                    final isSaved = widget.bookmarkedIds.contains(guide.id);
+                    return Row(
+                      children: [
+                        OutlinedButton.icon(
+                          onPressed: () {
+                            widget.onToggleBookmark(guide.id);
+                            setSheetState(() {});
+                          },
+                          icon: Icon(
+                            isSaved
+                                ? Icons.bookmark_rounded
+                                : Icons.bookmark_border_rounded,
+                            size: 18,
+                          ),
+                          label: Text(isSaved ? 'Saved' : 'Save'),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: FilledButton(
+                            onPressed: () => Navigator.of(sheetContext).pop(),
+                            child: const Text('Done'),
+                          ),
+                        ),
+                      ],
+                    );
+                  },
                 ),
               ],
             ),
@@ -163,7 +191,12 @@ class _ReferencesScreenState extends State<ReferencesScreen> {
             onPressed: () {
               Navigator.of(context).push(
                 MaterialPageRoute<void>(
-                  builder: (_) => const SearchScreen(),
+                  builder: (_) => SearchScreen(
+                    completedTopicIds: widget.completedTopicIds,
+                    bookmarkedTopicIds: widget.bookmarkedTopicIds,
+                    onToggleTopicCompleted: widget.onToggleTopicCompleted,
+                    onToggleTopicBookmark: widget.onToggleTopicBookmark,
+                  ),
                 ),
               );
             },
@@ -397,7 +430,9 @@ class _ReferencesScreenState extends State<ReferencesScreen> {
                     onTap: () {
                       Navigator.of(context).push(
                         MaterialPageRoute<void>(
-                          builder: (_) => const VerificationChecklistScreen(),
+                          builder: (_) => VerificationChecklistScreen(
+                            service: widget.checklistService,
+                          ),
                         ),
                       );
                     },

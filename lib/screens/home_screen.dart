@@ -4,8 +4,16 @@ import 'package:sourceva/data/dashboard_data.dart';
 import 'package:sourceva/data/navigation_data.dart';
 import 'package:sourceva/models/dashboard_models.dart';
 import 'package:sourceva/screens/bookmarks_screen.dart';
+import 'package:sourceva/screens/gov_info_guide_screen.dart';
+import 'package:sourceva/screens/profile_screen.dart';
+import 'package:sourceva/screens/public_info_guide_screen.dart';
+import 'package:sourceva/screens/quiz_screen.dart';
+import 'package:sourceva/screens/reference_materials_screen.dart';
 import 'package:sourceva/screens/search_screen.dart';
+import 'package:sourceva/screens/source_verification_guide_screen.dart';
 import 'package:sourceva/screens/topic_detail_screen.dart';
+import 'package:sourceva/screens/verification_checklist_screen.dart';
+import 'package:sourceva/services/checklist_service.dart';
 import 'package:sourceva/utils/app_colors.dart';
 import 'package:sourceva/utils/app_constants.dart';
 import 'package:sourceva/utils/responsive.dart';
@@ -26,6 +34,7 @@ class HomeScreen extends StatefulWidget {
     this.onToggleRefBookmark,
     this.onClearAllBookmarks,
     this.onNavigateToTab,
+    this.checklistService,
   });
 
   final Set<String>? completedTopicIds;
@@ -36,6 +45,7 @@ class HomeScreen extends StatefulWidget {
   final ValueChanged<String>? onToggleRefBookmark;
   final Future<void> Function()? onClearAllBookmarks;
   final ValueChanged<int>? onNavigateToTab;
+  final ChecklistService? checklistService;
 
   @override
   State<HomeScreen> createState() => _HomeScreenState();
@@ -132,59 +142,9 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  void _showShortcutMessage({
-    required String title,
-    required String message,
-    required IconData icon,
-  }) {
-    showModalBottomSheet<void>(
-      context: context,
-      showDragHandle: true,
-      builder: (sheetContext) {
-        final colorScheme = Theme.of(sheetContext).colorScheme;
-        final textTheme = Theme.of(sheetContext).textTheme;
-
-        return SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Row(
-                  children: [
-                    Container(
-                      width: 44,
-                      height: 44,
-                      decoration: BoxDecoration(
-                        color: colorScheme.primaryContainer,
-                        borderRadius: BorderRadius.circular(14),
-                      ),
-                      child: Icon(icon, color: colorScheme.onPrimaryContainer),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Text(
-                        title,
-                        style: textTheme.titleLarge?.copyWith(
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 12),
-                Text(message, style: textTheme.bodyMedium),
-                const SizedBox(height: 18),
-                FilledButton(
-                  onPressed: () => Navigator.of(sheetContext).pop(),
-                  child: const Text('Got it'),
-                ),
-              ],
-            ),
-          ),
-        );
-      },
+  void _openQuickGuide(Widget page) {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(builder: (_) => page),
     );
   }
 
@@ -251,13 +211,40 @@ class _HomeScreenState extends State<HomeScreen> {
           ),
           Padding(
             padding: const EdgeInsets.only(right: 12),
-            child: CircleAvatar(
-              radius: 18,
-              backgroundColor: colorScheme.primaryContainer,
-              child: Icon(
-                Icons.person_rounded,
-                size: 20,
-                color: colorScheme.onPrimaryContainer,
+            child: Tooltip(
+              message: 'Open profile',
+              child: InkWell(
+                borderRadius: BorderRadius.circular(20),
+                onTap: () {
+                  final navigate = widget.onNavigateToTab;
+                  if (navigate != null) {
+                    navigate(NavTab.profile);
+                  } else {
+                    _openQuickGuide(
+                      ProfileScreen(
+                        completedCount: _completedTopicIds.length,
+                        bookmarkCount: _bookmarkedTopicIds.length +
+                            (widget.bookmarkedRefIds?.length ?? 0),
+                        completedTopicIds: _completedTopicIds,
+                        bookmarkedTopicIds: _bookmarkedTopicIds,
+                        bookmarkedRefIds: widget.bookmarkedRefIds ?? const {},
+                        onToggleTopicCompleted: _toggleTopicCompleted,
+                        onToggleTopicBookmark: _toggleTopicBookmark,
+                        onToggleRefBookmark: widget.onToggleRefBookmark,
+                        onClearAllBookmarks: widget.onClearAllBookmarks,
+                      ),
+                    );
+                  }
+                },
+                child: CircleAvatar(
+                  radius: 18,
+                  backgroundColor: colorScheme.primaryContainer,
+                  child: Icon(
+                    Icons.person_rounded,
+                    size: 20,
+                    color: colorScheme.onPrimaryContainer,
+                  ),
+                ),
               ),
             ),
           ),
@@ -330,12 +317,7 @@ class _HomeScreenState extends State<HomeScreen> {
                           if (navigate != null) {
                             navigate(NavTab.quiz);
                           } else {
-                            _showShortcutMessage(
-                              title: 'Quick Quiz',
-                              message:
-                                  'Interactive quizzes will launch from this shortcut in the quiz module.',
-                              icon: Icons.quiz_rounded,
-                            );
+                            _openQuickGuide(const QuizScreen());
                           }
                         },
                       ),
@@ -352,17 +334,80 @@ class _HomeScreenState extends State<HomeScreen> {
                           if (navigate != null) {
                             navigate(NavTab.references);
                           } else {
-                            _showShortcutMessage(
-                              title: 'Reference Library',
-                              message:
-                                  'Saved checklists and official public-source guides will open here in the reference module.',
-                              icon: Icons.menu_book_rounded,
-                            );
+                            _openQuickGuide(const ReferenceMaterialsScreen());
                           }
                         },
                       ),
                     ),
                   ],
+                ),
+                const SizedBox(height: 12),
+                SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  physics: const BouncingScrollPhysics(),
+                  child: Row(
+                    children: [
+                      ActionChip(
+                        avatar: Icon(
+                          Icons.public_rounded,
+                          size: 16,
+                          color: colorScheme.primary,
+                        ),
+                        label: const Text('Public Info Guide'),
+                        onPressed: () =>
+                            _openQuickGuide(const PublicInfoGuideScreen()),
+                      ),
+                      const SizedBox(width: 8),
+                      ActionChip(
+                        avatar: Icon(
+                          Icons.account_balance_rounded,
+                          size: 16,
+                          color: colorScheme.primary,
+                        ),
+                        label: const Text('Gov Info Guide'),
+                        onPressed: () =>
+                            _openQuickGuide(const GovInfoGuideScreen()),
+                      ),
+                      const SizedBox(width: 8),
+                      ActionChip(
+                        avatar: Icon(
+                          Icons.verified_user_rounded,
+                          size: 16,
+                          color: colorScheme.primary,
+                        ),
+                        label: const Text('Verification Guide'),
+                        onPressed: () => _openQuickGuide(
+                          const SourceVerificationGuideScreen(),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      ActionChip(
+                        avatar: Icon(
+                          Icons.checklist_rounded,
+                          size: 16,
+                          color: colorScheme.primary,
+                        ),
+                        label: const Text('Checklist'),
+                        onPressed: () => _openQuickGuide(
+                          VerificationChecklistScreen(
+                            service: widget.checklistService,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      ActionChip(
+                        avatar: Icon(
+                          Icons.library_books_rounded,
+                          size: 16,
+                          color: colorScheme.primary,
+                        ),
+                        label: const Text('Materials'),
+                        onPressed: () => _openQuickGuide(
+                          const ReferenceMaterialsScreen(),
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
                 SizedBox(height: spacing + 8),
 

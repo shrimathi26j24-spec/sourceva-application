@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 
 import 'package:sourceva/data/dashboard_data.dart';
 import 'package:sourceva/models/dashboard_models.dart';
+import 'package:sourceva/screens/bookmarks_screen.dart';
+import 'package:sourceva/screens/search_screen.dart';
 import 'package:sourceva/screens/topic_detail_screen.dart';
 import 'package:sourceva/utils/responsive.dart';
 import 'package:sourceva/widgets/dashboard_cards.dart';
@@ -15,12 +17,18 @@ class LearnScreen extends StatefulWidget {
     required this.bookmarkedTopicIds,
     required this.onToggleTopicCompleted,
     required this.onToggleTopicBookmark,
+    this.bookmarkedRefIds = const {},
+    this.onToggleRefBookmark,
+    this.onClearAllBookmarks,
   });
 
   final Set<String> completedTopicIds;
   final Set<String> bookmarkedTopicIds;
   final ValueChanged<String> onToggleTopicCompleted;
   final ValueChanged<String> onToggleTopicBookmark;
+  final Set<String> bookmarkedRefIds;
+  final ValueChanged<String>? onToggleRefBookmark;
+  final Future<void> Function()? onClearAllBookmarks;
 
   @override
   State<LearnScreen> createState() => _LearnScreenState();
@@ -61,6 +69,43 @@ class _LearnScreenState extends State<LearnScreen> {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Learn'),
+        actions: [
+          IconButton(
+            onPressed: () {
+              Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => BookmarksScreen(
+                    completedTopicIds: widget.completedTopicIds,
+                    bookmarkedTopicIds: widget.bookmarkedTopicIds,
+                    bookmarkedRefIds: widget.bookmarkedRefIds,
+                    onToggleTopicCompleted: widget.onToggleTopicCompleted,
+                    onToggleTopicBookmark: widget.onToggleTopicBookmark,
+                    onToggleRefBookmark: widget.onToggleRefBookmark,
+                    onClearAllBookmarks: widget.onClearAllBookmarks,
+                  ),
+                ),
+              );
+            },
+            tooltip: 'Saved bookmarks',
+            icon: const Icon(Icons.bookmark_outline_rounded),
+          ),
+          IconButton(
+            onPressed: () {
+              Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => SearchScreen(
+                    completedTopicIds: widget.completedTopicIds,
+                    bookmarkedTopicIds: widget.bookmarkedTopicIds,
+                    onToggleTopicCompleted: widget.onToggleTopicCompleted,
+                    onToggleTopicBookmark: widget.onToggleTopicBookmark,
+                  ),
+                ),
+              );
+            },
+            tooltip: 'Search all content',
+            icon: const Icon(Icons.search_rounded),
+          ),
+        ],
       ),
       body: SafeArea(
         child: SingleChildScrollView(

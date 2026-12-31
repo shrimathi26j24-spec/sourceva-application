@@ -36,6 +36,9 @@ class _SearchScreenState extends State<SearchScreen> {
   late final TextEditingController _controller;
   late final List<SearchResultItem> _index;
 
+  late Set<String> _completedTopicIds;
+  late Set<String> _bookmarkedTopicIds;
+
   String _query = '';
   SearchResultType? _selectedType;
 
@@ -43,6 +46,8 @@ class _SearchScreenState extends State<SearchScreen> {
   void initState() {
     super.initState();
     _index = _searchService.buildIndex();
+    _completedTopicIds = {...widget.completedTopicIds};
+    _bookmarkedTopicIds = {...widget.bookmarkedTopicIds};
     _query = widget.initialQuery;
     _controller = TextEditingController(text: widget.initialQuery);
   }
@@ -68,10 +73,28 @@ class _SearchScreenState extends State<SearchScreen> {
         MaterialPageRoute<void>(
           builder: (_) => TopicDetailScreen(
             topic: topic,
-            initialIsCompleted: widget.completedTopicIds.contains(topic.id),
-            initialIsBookmarked: widget.bookmarkedTopicIds.contains(topic.id),
-            onToggleCompleted: widget.onToggleTopicCompleted,
-            onToggleBookmark: widget.onToggleTopicBookmark,
+            initialIsCompleted: _completedTopicIds.contains(topic.id),
+            initialIsBookmarked: _bookmarkedTopicIds.contains(topic.id),
+            onToggleCompleted: (id) {
+              setState(() {
+                if (_completedTopicIds.contains(id)) {
+                  _completedTopicIds.remove(id);
+                } else {
+                  _completedTopicIds.add(id);
+                }
+              });
+              widget.onToggleTopicCompleted?.call(id);
+            },
+            onToggleBookmark: (id) {
+              setState(() {
+                if (_bookmarkedTopicIds.contains(id)) {
+                  _bookmarkedTopicIds.remove(id);
+                } else {
+                  _bookmarkedTopicIds.add(id);
+                }
+              });
+              widget.onToggleTopicBookmark?.call(id);
+            },
           ),
         ),
       );

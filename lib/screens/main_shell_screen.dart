@@ -12,6 +12,7 @@ import 'package:sourceva/services/app_storage_service.dart';
 import 'package:sourceva/services/checklist_service.dart';
 import 'package:sourceva/services/profile_service.dart';
 import 'package:sourceva/services/quiz_progress_service.dart';
+import 'package:sourceva/services/source_service.dart';
 
 /// Main app shell hosting five persistent bottom navigation tabs with
 /// SQLite-backed profile, quiz scores, bookmarks, learning progress, and
@@ -33,6 +34,7 @@ class _MainShellScreenState extends State<MainShellScreen> {
   final QuizProgressService _quizProgressService = QuizProgressService();
   final ChecklistService _checklistService = ChecklistService();
   final ProfileService _profileService = ProfileService();
+  final SourceService _sourceService = SourceService();
   final Set<String> _completedTopicIds = {
     ...DashboardData.initialCompletedTopicIds,
   };
@@ -55,6 +57,11 @@ class _MainShellScreenState extends State<MainShellScreen> {
   }
 
   Future<void> _loadLocalState() async {
+    try {
+      await _sourceService.initialize();
+    } catch (_) {
+      // Non-blocking in environments without bundled SQLite/assets.
+    }
     final stats = await _quizProgressService.loadStats();
     final savedUsername = await _profileService.loadUsername();
     final learningState = await _storageService.loadLearningState();
@@ -185,12 +192,16 @@ class _MainShellScreenState extends State<MainShellScreen> {
             onToggleRefBookmark: _toggleBookmark,
             onClearAllBookmarks: _clearAllBookmarks,
             onNavigateToTab: _selectTab,
+            checklistService: _checklistService,
           ),
           LearnScreen(
             completedTopicIds: _completedTopicIds,
             bookmarkedTopicIds: _bookmarkedTopicIds,
+            bookmarkedRefIds: _bookmarkedRefIds,
             onToggleTopicCompleted: _toggleTopicCompleted,
             onToggleTopicBookmark: _toggleTopicBookmark,
+            onToggleRefBookmark: _toggleBookmark,
+            onClearAllBookmarks: _clearAllBookmarks,
           ),
           QuizScreen(
             progressService: _quizProgressService,
@@ -205,6 +216,7 @@ class _MainShellScreenState extends State<MainShellScreen> {
             onToggleTopicCompleted: _toggleTopicCompleted,
             onToggleTopicBookmark: _toggleTopicBookmark,
             onClearAllBookmarks: _clearAllBookmarks,
+            checklistService: _checklistService,
           ),
           ProfileScreen(
             username: _username,
@@ -220,6 +232,7 @@ class _MainShellScreenState extends State<MainShellScreen> {
             onToggleRefBookmark: _toggleBookmark,
             onClearAllBookmarks: _clearAllBookmarks,
             onResetProgress: _resetAllProgress,
+            onTakeQuiz: () => _selectTab(NavTab.quiz),
           ),
         ],
       ),

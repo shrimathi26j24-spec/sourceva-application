@@ -28,6 +28,7 @@ import 'package:sourceva/services/local_search_service.dart';
 import 'package:sourceva/utils/app_colors.dart';
 import 'package:sourceva/utils/app_constants.dart';
 import 'package:sourceva/utils/app_theme.dart';
+import 'package:sourceva/utils/responsive.dart';
 import 'package:sourceva/widgets/onboarding_page_indicator.dart';
 import 'package:sourceva/widgets/quiz_progress_card.dart';
 import 'package:sourceva/widgets/quiz_results_view.dart';
@@ -800,5 +801,94 @@ void main() {
 
     final invalidStatus = await onlineService.openUrl('ftp://invalid-scheme');
     expect(invalidStatus, LinkOpenStatus.invalidUrl);
+  });
+
+  testWidgets('complete integration across Home, Profile, Quiz, Search, Checklist, and Bookmarks', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.lightTheme,
+        home: const MainShellScreen(),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    // Home avatar jumps to Profile tab
+    await tester.tap(find.byTooltip('Open profile'));
+    await tester.pumpAndSettle();
+    expect(find.text('Reset Local Progress'), findsOneWidget);
+
+    // Profile "Take Quiz" button jumps to Quiz tab
+    await tester.ensureVisible(find.text('Take Quiz'));
+    await tester.tap(find.text('Take Quiz'));
+    await tester.pumpAndSettle();
+    expect(find.text('Submit Answer'), findsOneWidget);
+
+    // Back to Home -> Quick Checklist chip opens VerificationChecklistScreen
+    await tester.tap(find.text('Home'));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Checklist'));
+    await tester.tap(find.text('Checklist'));
+    await tester.pumpAndSettle();
+    expect(find.text('Verification Checklist'), findsOneWidget);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+
+    // Home Search button opens SearchScreen
+    await tester.tap(find.byTooltip('Search all content'));
+    await tester.pumpAndSettle();
+    expect(find.text('Search Sourceva'), findsOneWidget);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+
+    // Home Bookmarks button opens BookmarksScreen
+    await tester.tap(find.byTooltip('Saved bookmarks'));
+    await tester.pumpAndSettle();
+    expect(find.text('Saved Bookmarks'), findsOneWidget);
+  });
+
+  test('Responsive breakpoints and grid columns match Material 3 window classes', () {
+    expect(Responsive.sizeForWidth(360), ScreenSize.compact);
+    expect(Responsive.sizeForWidth(599), ScreenSize.compact);
+    expect(Responsive.sizeForWidth(600), ScreenSize.medium);
+    expect(Responsive.sizeForWidth(839), ScreenSize.medium);
+    expect(Responsive.sizeForWidth(840), ScreenSize.expanded);
+
+    expect(Responsive.gridColumnsForWidth(360), 1);
+    expect(Responsive.gridColumnsForWidth(700), 2);
+    expect(Responsive.gridColumnsForWidth(1040), 3);
+  });
+
+  testWidgets('MainShellScreen renders cleanly across compact, medium, and expanded viewports', (
+    WidgetTester tester,
+  ) async {
+    const sizes = [
+      Size(360, 640),
+      Size(700, 900),
+      Size(1040, 900),
+    ];
+
+    for (final size in sizes) {
+      tester.view.physicalSize = size;
+      tester.view.devicePixelRatio = 1.0;
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.lightTheme,
+          home: const MainShellScreen(),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      for (final tabLabel in const ['Home', 'Learn', 'Quiz', 'Refs', 'Profile']) {
+        await tester.tap(find.text(tabLabel));
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+      }
+    }
+
+    tester.view.resetPhysicalSize();
+    tester.view.resetDevicePixelRatio();
   });
 }

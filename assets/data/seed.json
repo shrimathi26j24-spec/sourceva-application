@@ -1,1 +1,17 @@
-[]
+[
+  {
+    "title": "Public Information Guide",
+    "description": "Learn official vs unofficial public records, open data portals, and why primary sources matter.",
+    "createdAt": "2026-12-31T00:00:00.000"
+  },
+  {
+    "title": "Government Information Guide",
+    "description": "Understand departments, services, application procedures, eligibility, required documents, and ARN status checks.",
+    "createdAt": "2026-12-31T00:00:00.000"
+  },
+  {
+    "title": "Source Verification Checklist",
+    "description": "Manual self-check covering domains, publishers, dates, official citations, contacts, and cross-checking.",
+    "createdAt": "2026-12-31T00:00:00.000"
+  }
+]

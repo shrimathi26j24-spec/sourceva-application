@@ -34,6 +34,7 @@ class ProfileScreen extends StatelessWidget {
     this.onToggleRefBookmark,
     this.onClearAllBookmarks,
     this.onResetProgress,
+    this.onTakeQuiz,
   });
 
   final int completedCount;
@@ -49,6 +50,7 @@ class ProfileScreen extends StatelessWidget {
   final ValueChanged<String>? onToggleRefBookmark;
   final Future<void> Function()? onClearAllBookmarks;
   final Future<void> Function()? onResetProgress;
+  final VoidCallback? onTakeQuiz;
 
   List<FeaturedTopic> get _completedTopics => DashboardData.featuredTopics
       .where((topic) => completedTopicIds.contains(topic.id))
@@ -170,6 +172,69 @@ class ProfileScreen extends StatelessWidget {
       );
   }
 
+  void _openRefGuideSheet(BuildContext context, ReferenceGuide guide) {
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (sheetContext) {
+        final colorScheme = Theme.of(sheetContext).colorScheme;
+        final textTheme = Theme.of(sheetContext).textTheme;
+
+        return SafeArea(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(
+                  guide.category,
+                  style: textTheme.labelMedium?.copyWith(
+                    color: colorScheme.primary,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  guide.title,
+                  style: textTheme.titleLarge?.copyWith(
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                const SizedBox(height: 10),
+                Text(guide.summary, style: textTheme.bodyMedium),
+                const SizedBox(height: 14),
+                for (final point in guide.checklist)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 8),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Icon(
+                          Icons.check_circle_rounded,
+                          size: 18,
+                          color: colorScheme.primary,
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(point, style: textTheme.bodyMedium),
+                        ),
+                      ],
+                    ),
+                  ),
+                const SizedBox(height: 12),
+                FilledButton(
+                  onPressed: () => Navigator.of(sheetContext).pop(),
+                  child: const Text('Done'),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+
   void _openTopic(BuildContext context, FeaturedTopic topic) {
     Navigator.of(context).push(
       MaterialPageRoute<void>(
@@ -277,6 +342,17 @@ class ProfileScreen extends StatelessWidget {
 
                 // Quiz Statistics
                 QuizProgressCard(stats: quizStats),
+                if (onTakeQuiz != null) ...[
+                  const SizedBox(height: 10),
+                  Align(
+                    alignment: Alignment.centerRight,
+                    child: FilledButton.tonalIcon(
+                      onPressed: onTakeQuiz,
+                      icon: const Icon(Icons.quiz_rounded, size: 18),
+                      label: const Text('Take Quiz'),
+                    ),
+                  ),
+                ],
                 SizedBox(height: spacing + 4),
 
                 // Activity Summary
@@ -428,6 +504,10 @@ class ProfileScreen extends StatelessWidget {
                                 Icons.bookmark_remove_rounded,
                                 color: colorScheme.primary,
                               ),
+                            ),
+                            onTap: () => _openRefGuideSheet(
+                              context,
+                              bookmarkedRefs[i],
                             ),
                           ),
                           if (i < bookmarkedRefs.length - 1) const Divider(),
